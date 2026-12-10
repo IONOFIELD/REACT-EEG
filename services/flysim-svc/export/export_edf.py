@@ -32,7 +32,8 @@ STUDY_TYPE = "SIM"
 SOURCE = "FLYCNS"
 EDF_LABEL_LEN = 16
 DIG_MIN, DIG_MAX = -32768, 32767
-CONNECTOME_LICENSE = "MaleCNS v1.0 CC-BY 4.0 (verify) - cite Berg et al. 2026, Cell 189:5504"
+CONNECTOME_LICENSE = ("MaleCNS v1.0 CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) - cite Berg et al. 2026, "
+                      "Cell 189:5504")
 NOTICE = ("SIMULATED. Model output from a connectome-constrained LIF network (FLYCNS), not a recording. "
           "Channels are a per-neuropil proxy ({model}), not a biophysical LFP. Not for clinical use.")
 

@@ -121,6 +121,15 @@ def test_sidecar_is_c2_and_matches_react_envelope(exported):
     assert sim["spikesFile"] == Path(p["spikesH5"]).name
 
 
+def test_license_matches_the_contract_example(exported):
+    # one licence string across C2 and C3 (contracts/INTERFACES.md); MaleCNS CC-BY 4.0 is confirmed
+    _, p, _ = exported
+    got = json.loads(Path(p["sidecar"]).read_text())["simulation"]["licenses"]["connectome"]
+    contract = json.loads((REACT_ROOT / "contracts" / "examples" / "c2-sim-sidecar.json").read_text())
+    assert got == contract["simulation"]["licenses"]["connectome"]
+    assert "verify" not in got and "by/4.0" in got
+
+
 def test_sidecar_annotations_parse_like_react(exported):
     # same rules as src/sidecar.js parseAnnotationSidecar: finite time >= 0, duration >= 0, type string
     _, p, _ = exported

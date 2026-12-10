@@ -30,6 +30,8 @@ python -m pytest export/tests -q
 - **WP1:** spikes as `(unit_index, t_seconds)`, the units table (`bodyId, type, superclass, somaSide,
   primaryRoi, stimulated, silenced`), and the run's provenance (`flycnsSha`, `modelHash`,
   `dataManifestDigest`, `seed`, `dtMs`, `protocol`, `stimulus`, `silence`, `recordMode`).
+  `dataManifestDigest` is FLYCNS's CRLF-normalised hash of `data/MANIFEST.json`
+  (`registry.model_state()["files"]["data/MANIFEST.json"]`), not the fly-assets manifest (C3 `assetsManifestDigest`).
 - **WP3:** `roi_synapses.parquet`, columns `bodyId, roi, pre, post`, one row per neuron per primary ROI
   from neuPrint `roiInfo`. FLYCNS's `data/roi_membership.parquet` has only the dominant ROI, so it is not
   enough.
