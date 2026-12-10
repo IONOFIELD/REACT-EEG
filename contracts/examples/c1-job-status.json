@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "sim-job/1",
+  "jobId": "job_7f3a9c21",
+  "state": "running",
+  "progress": 0.42,
+  "simulatedMs": 420.0,
+  "error": null
+}

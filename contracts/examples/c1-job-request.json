@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "sim-job/1",
+  "protocol": "custom",
+  "stimulus": {
+    "types": [
+      "JO-A"
+    ],
+    "rateHz": 150,
+    "onMs": 200,
+    "offMs": 700
+  },
+  "silence": {
+    "types": [
+      "GF"
+    ]
+  },
+  "durationMs": 1000,
+  "seed": 0,
+  "dtMs": 0.1,
+  "record": {
+    "mode": "roi",
+    "roi": [
+      "GNG",
+      "AMMC(R)"
+    ]
+  }
+}

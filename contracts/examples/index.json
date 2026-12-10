@@ -1,0 +1,52 @@
+[
+  {
+    "example": "c1-job-request.json",
+    "schema": "c1-sim.schema.json",
+    "def": "jobRequest"
+  },
+  {
+    "example": "c1-job-status.json",
+    "schema": "c1-sim.schema.json",
+    "def": "jobStatus"
+  },
+  {
+    "example": "c1-units.json",
+    "schema": "c1-sim.schema.json",
+    "def": "units"
+  },
+  {
+    "example": "c1-export-result.json",
+    "schema": "c1-sim.schema.json",
+    "def": "exportResult"
+  },
+  {
+    "example": "c1ml-embed-request.json",
+    "schema": "c1-sim.schema.json",
+    "def": "embedRequest"
+  },
+  {
+    "example": "c1ml-embed-response.json",
+    "schema": "c1-sim.schema.json",
+    "def": "embedResponse"
+  },
+  {
+    "example": "c3-manifest.json",
+    "schema": "c3-assets.schema.json",
+    "def": "manifest"
+  },
+  {
+    "example": "c3-synapses.json",
+    "schema": "c3-assets.schema.json",
+    "def": "synapses"
+  },
+  {
+    "example": "c4-clock.json",
+    "schema": "c4-sim-clock.schema.json",
+    "def": null
+  },
+  {
+    "example": "c2-sim-sidecar.json",
+    "schema": "c2-sim-sidecar.schema.json",
+    "def": null
+  }
+]

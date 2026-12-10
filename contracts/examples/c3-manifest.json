@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "assets/1",
+  "dataset": "male-cns:v1.0",
+  "dataManifestDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "builtAt": "2026-12-09T00:00:00Z",
+  "builder": {
+    "name": "fly-assets",
+    "version": "0.1.0"
+  },
+  "transform": {
+    "scale": 0.008,
+    "offset": [
+      300.0,
+      200.0,
+      150.0
+    ],
+    "axes": "+x-z+y"
+  },
+  "superclasses": [
+    "sensory",
+    "descending_neuron",
+    "motor"
+  ],
+  "somata": {
+    "path": "somata.bin",
+    "bytes": 32,
+    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "blocks": [
+      {
+        "name": "xyz",
+        "dtype": "float32",
+        "offset": 0,
+        "count": 2,
+        "components": 3
+      },
+      {
+        "name": "bodyId",
+        "dtype": "uint64",
+        "offset": 24,
+        "count": 2,
+        "components": 1
+      },
+      {
+        "name": "superclassIdx",
+        "dtype": "uint8",
+        "offset": 40,
+        "count": 2,
+        "components": 1
+      }
+    ]
+  },
+  "rois": [
+    {
+      "name": "GNG",
+      "mesh": "rois/GNG.glb",
+      "faces": 12000,
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "primary": true
+    }
+  ],
+  "licenses": {
+    "connectome": "MaleCNS v1.0 CC-BY 4.0 (verify) - cite Berg et al. 2026, Cell 189:5504"
+  }
+}
