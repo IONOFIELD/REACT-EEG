@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "embed/1",
+  "edfPath": "/data/S001R01.edf",
+  "model": "small",
+  "revision": "0123abcd",
+  "windowSec": 8,
+  "strideSec": 4
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "unitIndex": 0,
+    "bodyId": 10007,
+    "type": "DNp01",
+    "superclass": "descending_neuron",
+    "side": "R",
+    "primaryRoi": "GNG",
+    "stimulated": false,
+    "silenced": false,
+    "somaIndex": 512
+  },
+  {
+    "unitIndex": 1,
+    "bodyId": 5813105172,
+    "type": "JO-A",
+    "superclass": "sensory",
+    "side": "L",
+    "primaryRoi": "AMMC(L)",
+    "stimulated": true,
+    "silenced": false,
+    "somaIndex": null
+  }
+]

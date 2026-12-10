@@ -26,3 +26,7 @@ AUDIT-v13.md
 AUDIT-v15.7-improvements.md
 AUDIT-deid-export.md
 AUDIT-live-acquire.md
+
+# Python bytecode / test caches
+__pycache__/
+.pytest_cache/

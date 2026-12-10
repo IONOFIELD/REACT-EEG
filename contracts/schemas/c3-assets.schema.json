@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ionofield.github.io/react-eeg/contracts/c3-assets.schema.json",
+  "title": "C3 connectome assets (fly-assets, served read-only by flysim-svc)",
+  "description": "JSON payloads of the asset API, version assets/2. somata.bin is binary; its layout is declared in the manifest so a client never guesses offsets. Arithmetic rules JSON Schema cannot express (block sizes, alignment, the transform check point) are enforced by contracts/tests. SPDX-License-Identifier: AGPL-3.0-or-later.",
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "binaryBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "dtype", "offset", "count", "components"],
+      "properties": {
+        "name": { "enum": ["xyz", "bodyId", "superclassIdx"] },
+        "dtype": { "enum": ["float32", "uint8", "uint16", "uint32", "uint64", "int32"] },
+        "offset": { "type": "integer", "minimum": 0, "description": "Byte offset. Must be a multiple of the dtype size so a typed array can view it directly; padding between blocks is allowed." },
+        "count": { "type": "integer", "minimum": 0, "description": "Number of rows. Equal across all blocks." },
+        "components": { "type": "integer", "minimum": 1, "description": "Values per row (3 for xyz)." }
+      }
+    },
+    "manifest": {
+      "description": "GET /v1/assets/manifest.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "dataset", "assetsManifestDigest", "builtAt", "builder", "transform", "superclasses", "somata", "rois", "licenses"],
+      "properties": {
+        "schemaVersion": { "const": "assets/2" },
+        "dataset": { "const": "male-cns:v1.0" },
+        "assetsManifestDigest": {
+          "$ref": "#/$defs/sha256",
+          "description": "sha256 of the raw bytes of the MANIFEST.json that fly-assets writes next to roi_synapses.parquet (its rowhash-v2 record). Not the FLYCNS data/MANIFEST.json; that one is C2 simulation.dataManifestDigest. Renamed from dataManifestDigest in assets/1."
+        },
+        "builtAt": { "type": "string" },
+        "builder": { "type": "object", "required": ["name", "version"], "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
+        "transform": {
+          "description": "scene_um = axes(voxel * 0.008) - offset. Scale first (8 nm voxels to µm), then permute and flip the axes, then subtract offset, which is in SCENE µm (already permuted). axes '+x-z+y' means scene x = +source x, scene y = -source z, scene z = +source y. Inverse: voxel = inverse_axes(scene_um + offset) / 0.008.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scale", "axes", "offset", "check"],
+          "properties": {
+            "scale": { "const": 0.008 },
+            "axes": { "const": "+x-z+y" },
+            "offset": { "$ref": "#/$defs/vec3", "description": "Scene µm, subtracted after the axis permutation." },
+            "check": {
+              "description": "One worked point, so every client can test its implementation of the formula: sceneUm must equal axes(voxel * 0.008) - offset to within 1e-6 µm.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["voxel", "sceneUm"],
+              "properties": { "voxel": { "$ref": "#/$defs/vec3" }, "sceneUm": { "$ref": "#/$defs/vec3" } }
+            }
+          }
+        },
+        "superclasses": { "type": "array", "items": { "type": "string" }, "maxItems": 255, "description": "superclassIdx -> name. 255 = unknown." },
+        "somata": {
+          "description": "somata.bin. Rows are neurons with a finite soma position, sorted by bodyId ascending; neurons without one are omitted (their C1 somaIndex is null). somaIndex = row number in this file.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "bytes", "sha256", "blocks"],
+          "properties": {
+            "path": { "const": "somata.bin" },
+            "bytes": { "type": "integer", "minimum": 0, "description": "File size. Must be >= the end of the last block (offset + count * components * dtype size)." },
+            "sha256": { "$ref": "#/$defs/sha256" },
+            "blocks": {
+              "description": "Struct-of-arrays, little-endian: xyz float32[N×3] (scene µm), bodyId uint64[N], superclassIdx uint8[N].",
+              "type": "array", "items": { "$ref": "#/$defs/binaryBlock" }, "minItems": 3, "maxItems": 3
+            }
+          }
+        },
+        "rois": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "mesh", "faces", "sha256", "primary"],
+            "properties": {
+              "name": { "type": "string" },
+              "mesh": { "type": "string", "pattern": "^rois/.+\\.glb$" },
+              "faces": { "type": "integer", "minimum": 0 },
+              "sha256": { "$ref": "#/$defs/sha256" },
+              "primary": { "type": "boolean", "description": "Non-overlapping primary ROI (neuprint Client.primary_rois)." }
+            }
+          }
+        },
+        "licenses": { "type": "object", "required": ["connectome"], "properties": { "connectome": { "type": "string", "minLength": 1 } } }
+      }
+    },
+    "synapse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pre", "post", "xyz", "roi", "nt"],
+      "properties": {
+        "pre": { "type": "integer", "minimum": 1 },
+        "post": { "type": "integer", "minimum": 1 },
+        "xyz": { "$ref": "#/$defs/vec3", "description": "Scene µm (manifest transform applied)." },
+        "roi": { "type": ["string", "null"] },
+        "nt": { "type": ["string", "null"], "description": "Predicted transmitter of the presynaptic cell, as FLYCNS signs it." }
+      }
+    },
+    "synapses": {
+      "description": "GET /v1/assets/synapses?pre=&post=. An object, not a bare array. The server caps the list (fly-assets: 5000) and sets truncated=true when the cap was hit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "synapses", "truncated"],
+      "properties": {
+        "schemaVersion": { "const": "assets/2" },
+        "synapses": { "type": "array", "items": { "$ref": "#/$defs/synapse" } },
+        "truncated": { "type": "boolean" }
+      }
+    }
+  }
+}

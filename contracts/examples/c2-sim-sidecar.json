@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "v16.0",
+  "pipelineVersion": "react-pipeline-1.0.0",
+  "appVersion": "v21.3.2",
+  "sourceFilename": "FLYCNS-SIM-1A2B3C-20260101-001.edf",
+  "exportedAt": "2026-12-09T23:00:00.000Z",
+  "annotationCount": 2,
+  "annotations": [
+    {
+      "time": 0.2,
+      "duration": 0.5,
+      "type": "Note",
+      "code": "NOTE",
+      "text": "stim on: JO-A 150 Hz",
+      "channel": -1
+    },
+    {
+      "time": 0.7,
+      "duration": 0,
+      "type": "Note",
+      "code": "NOTE",
+      "text": "stim off: JO-A",
+      "channel": -1
+    }
+  ],
+  "simulation": {
+    "simSchemaVersion": "sim-sidecar/1",
+    "kind": "SIMULATED",
+    "engine": "flycns/brian2",
+    "exporter": {
+      "name": "flysim-svc/export",
+      "version": "0.1.0"
+    },
+    "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
+    "modelHash": "3333333333333333333333333333333333333333333333333333333333333333",
+    "dataset": "male-cns:v1.0",
+    "dataManifestDigest": "4444444444444444444444444444444444444444444444444444444444444444",
+    "seed": 0,
+    "dtMs": 0.1,
+    "durationSec": 1.0,
+    "protocol": "custom",
+    "stimulus": {
+      "types": [
+        "JO-A"
+      ],
+      "rateHz": 150,
+      "onMs": 200,
+      "offMs": 700
+    },
+    "silence": null,
+    "signalModel": "roi-rate-alpha/1",
+    "signalParams": {
+      "tauMs": 5.0,
+      "side": "pre",
+      "weighting": "synapses",
+      "simRateHz": 10000,
+      "antiAlias": "scipy.signal.resample_poly up=1 down=10 (Kaiser FIR)"
+    },
+    "sampleRateHz": 1000,
+    "paddedSamples": 0,
+    "channels": [
+      {
+        "label": "ROI GNG",
+        "roi": "GNG",
+        "unit": "a.u.",
+        "nNeurons": 412,
+        "nSynapses": 91233,
+        "physicalMin": 0.0,
+        "physicalMax": 52000.0
+      }
+    ],
+    "spikesFile": "FLYCNS-SIM-1A2B3C-20260101-001.spikes.h5",
+    "recordedUnits": {
+      "n": 3000,
+      "mode": "roi",
+      "missingRoiData": 0
+    },
+    "licenses": {
+      "connectome": "MaleCNS v1.0 CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) - cite Berg et al. 2026, Cell 189:5504",
+      "flycns": "BSD-3-Clause"
+    },
+    "notice": "SIMULATED. Model output from a connectome-constrained LIF network, not a recording. Channels are a per-neuropil proxy (alpha-smoothed synaptic release events per second), not a biophysical LFP. Not for clinical use."
+  }
+}
