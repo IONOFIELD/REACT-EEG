@@ -94,7 +94,7 @@
       }
     },
     "unit": {
-      "description": "One element of GET /v1/sim/jobs/{id}/units. unitIndex is the index used in the binary spike stream; somaIndex is the row in C3 somata.bin (null if the cell has no soma position).",
+      "description": "One element of GET /v1/sim/jobs/{id}/units. unitIndex is the index used in the binary spike stream. somaIndex is the row in C3 somata.bin, whose rows are sorted by bodyId ascending; it is null for a cell with no finite soma position, because somata.bin omits those cells.",
       "type": "object",
       "additionalProperties": false,
       "required": ["unitIndex", "bodyId", "type", "superclass", "side", "primaryRoi", "stimulated", "silenced", "somaIndex"],

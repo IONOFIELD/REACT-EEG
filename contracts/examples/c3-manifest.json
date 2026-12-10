@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "assets/1",
+  "schemaVersion": "assets/2",
   "dataset": "male-cns:v1.0",
-  "dataManifestDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "assetsManifestDigest": "0000000000000000000000000000000000000000000000000000000000000000",
   "builtAt": "2026-12-09T00:00:00Z",
   "builder": {
     "name": "fly-assets",
@@ -9,12 +9,24 @@
   },
   "transform": {
     "scale": 0.008,
+    "axes": "+x-z+y",
     "offset": [
       300.0,
       200.0,
       150.0
     ],
-    "axes": "+x-z+y"
+    "check": {
+      "voxel": [
+        50000,
+        30000,
+        20000
+      ],
+      "sceneUm": [
+        100.0,
+        -360.0,
+        90.0
+      ]
+    }
   },
   "superclasses": [
     "sensory",
@@ -23,7 +35,7 @@
   ],
   "somata": {
     "path": "somata.bin",
-    "bytes": 32,
+    "bytes": 42,
     "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
     "blocks": [
       {
@@ -59,6 +71,6 @@
     }
   ],
   "licenses": {
-    "connectome": "MaleCNS v1.0 CC-BY 4.0 (verify) - cite Berg et al. 2026, Cell 189:5504"
+    "connectome": "MaleCNS v1.0 CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) - cite Berg et al. 2026, Cell 189:5504"
   }
 }

@@ -47,7 +47,7 @@
         "flycnsSha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
         "modelHash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "flycns registry.model_state()['hash']." },
         "dataset": { "const": "male-cns:v1.0" },
-        "dataManifestDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of data/MANIFEST.json as committed." },
+        "dataManifestDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of FLYCNS data/MANIFEST.json at flycnsSha, with CRLF normalised to LF: the value FLYCNS registry.model_state()['files']['data/MANIFEST.json'] reports (registry._content_hash), so Windows and Linux checkouts agree. Not the fly-assets manifest; that is C3 assetsManifestDigest." },
         "seed": { "type": "integer", "minimum": 0 },
         "dtMs": { "enum": [0.1, 0.05] },
         "durationSec": { "type": "number", "exclusiveMinimum": 0 },
