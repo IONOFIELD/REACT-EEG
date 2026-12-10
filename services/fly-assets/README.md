@@ -18,7 +18,7 @@ python -m fly_assets serve --cache services/fly-assets/cache
 |---|---|
 | `roi_synapses.parquet` | `bodyId int64, roi str, pre int32, post int32`. One row per neuron per primary ROI (`Client.primary_rois`) with `pre + post > 0`, from neuPrint `roiInfo`. |
 | `MANIFEST.json` | FLYCNS `rowhash-v2` for that parquet (row digest, column sums, file sha256) plus the somata file hash. |
-| `c3-manifest.json` | `GET /v1/assets/manifest`. `dataManifestDigest` is the sha256 of `MANIFEST.json`. |
+| `c3-manifest.json` | `GET /v1/assets/manifest`. `assetsManifestDigest` is the sha256 of `MANIFEST.json`. |
 | `somata.bin` | `xyz float32[N×3]`, pad to 8 bytes, `bodyId uint64[N]`, `superclassIdx uint8[N]` (255 unknown). Sorted by bodyId. Neurons with no finite soma are omitted. |
 
 Scene frame: `scene_um = axes(voxel * 0.008) - offset` with `axes` `+x-z+y` and `offset` the bounding-box centre of the somata, in scene micrometres. Synapse `xyz` is the presynaptic site. SWC uses the same frame.

@@ -122,6 +122,8 @@ def build_somata(frame: pd.DataFrame, axes: str = SCENE_AXES) -> dict:
         "axes": axes,
         "bodyIds": body,
         "n": int(len(body)),
+        # Raw voxels of row 0, the lowest bodyId that has a finite soma.
+        "checkVoxel": [float(v) for v in voxels[0]],
     }
 
 

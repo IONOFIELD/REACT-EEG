@@ -14,6 +14,7 @@ import pytest
 
 from fly_assets.cli import main
 from fly_assets.fetch import fetch_skeleton_swc, fetch_synapse_payload, pull_neurons
+from fly_assets.schemautil import validate
 from fly_assets.serve import AssetServer
 from fly_assets.skeleton import swc_from_frame
 from fly_assets.synapses import payload_from_connection_frame, select_synapses
@@ -240,7 +241,7 @@ def test_routes(tmp_path):
         manifest = _get(port, "/v1/assets/manifest", SERVE)
         assert manifest.status == 200
         body = json.loads(manifest.read())
-        assert body["schemaVersion"] == "assets/1"
+        assert body["schemaVersion"] == "assets/2"
         assert body["somata"]["bytes"] == 67
         somata = _get(port, "/v1/assets/somata.bin", SERVE)
         assert somata.status == 200
@@ -254,6 +255,44 @@ def test_routes(tmp_path):
         assert denied.status == 401
         synapses = _get(port, "/v1/assets/synapses?pre=10", SERVE)
         assert synapses.status == 404
+    finally:
+        server.stop()
+
+
+def test_synapses_route_validates_assets_2(tmp_path, monkeypatch):
+    from tests.test_somata_and_cache import neuron_frame
+
+    from fly_assets.cache import build_cache
+
+    build_cache(tmp_path, neuron_frame(), ["GNG", "SAD"], built_at="2026-12-10T00:00:00Z")
+
+    def fake(pre, post, transform, cap=5000):
+        return select_synapses(
+            [
+                {
+                    "pre": 10,
+                    "post": 12,
+                    "xyz": [1.0, -2.5, 3.0],
+                    "roi": "GNG",
+                    "nt": "acetylcholine",
+                }
+            ],
+            pre=pre,
+            post=post,
+            cap=cap,
+        )
+
+    monkeypatch.setattr("fly_assets.serve.fetch_synapse_payload", fake)
+    server = AssetServer(tmp_path, SERVE, fetch_enabled=True)
+    port = server.start()
+    try:
+        response = _get(port, "/v1/assets/synapses?pre=10&post=12", SERVE)
+        assert response.status == 200
+        payload = json.loads(response.read())
+        validate("synapses", payload)
+        assert payload["schemaVersion"] == "assets/2"
+        assert payload["truncated"] is False
+        assert payload["synapses"][0]["pre"] == 10
     finally:
         server.stop()
 

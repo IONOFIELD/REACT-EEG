@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from fly_assets import SCHEMA_VERSION
 from fly_assets.schemautil import validate
 
 # One neuron can have more sites than a browser should take in one response.
@@ -25,7 +26,7 @@ def cap_synapses(rows: list[dict], cap: int = SYNAPSE_CAP) -> dict:
         key=lambda row: (row["pre"], row["post"], row["xyz"][0], row["xyz"][1], row["xyz"][2], row["roi"] or ""),
     )
     payload = {
-        "schemaVersion": "assets/1",
+        "schemaVersion": SCHEMA_VERSION,
         "synapses": ordered[:cap],
         "truncated": len(ordered) > cap,
     }

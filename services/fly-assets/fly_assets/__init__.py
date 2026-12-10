@@ -11,5 +11,5 @@ never written to disk.
 __version__ = "0.1.0"
 
 DATASET = "male-cns:v1.0"
-SCHEMA_VERSION = "assets/1"
+SCHEMA_VERSION = "assets/2"
 BUILDER_NAME = "fly-assets"

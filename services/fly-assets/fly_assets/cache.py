@@ -4,9 +4,9 @@
 
 ``MANIFEST.json`` is the FLYCNS-style row-hash record for ``roi_synapses.parquet``.
 ``c3-manifest.json`` is the document served at ``GET /v1/assets/manifest``.
-Its ``dataManifestDigest`` is the sha256 of the ``MANIFEST.json`` bytes, which
-is what C2 means by the digest of a data manifest file. It is not a copy of
-FLYCNS's committed ``data/MANIFEST.json`` (those parquets are not in this repo).
+Its ``assetsManifestDigest`` is the sha256 of the raw bytes of the ``MANIFEST.json``
+written next to ``roi_synapses.parquet``, not the FLYCNS data/MANIFEST.json;
+that is C2 simulation.dataManifestDigest.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from fly_assets.roi_table import COLUMNS, rows_from_roiinfo, write_roi_parquet
 from fly_assets.rowhash import ALGORITHM, file_sha256, fingerprint_parquet
 from fly_assets.schemautil import validate
 from fly_assets.somata import DTYPE_BYTES, block_span, build_somata, read_somata
-from fly_assets.transform import SCALE_UM_PER_VOXEL, SCENE_AXES
+from fly_assets.transform import SCALE_UM_PER_VOXEL, SCENE_AXES, voxels_to_scene
 
 ROI_PARQUET = "roi_synapses.parquet"
 SOMATA_BIN = "somata.bin"
@@ -32,12 +32,8 @@ DATA_MANIFEST = "MANIFEST.json"
 C3_MANIFEST = "c3-manifest.json"
 PRIMARY_ROIS = "primary_rois.json"
 
-# Confirmed on https://male-cns.janelia.org/download/ (2026-12-10): the dataset
-# page links CC-BY 4.0. The C3 example still says "(verify)".
 CONNECTOME_LICENSE = (
-    "MaleCNS v1.0 CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) "
-    "- cite Berg et al. 2026, Cell 189:5504. "
-    "Stated on https://male-cns.janelia.org/download/."
+    "MaleCNS v1.0 CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) - cite Berg et al. 2026, Cell 189:5504"
 )
 
 
@@ -116,17 +112,27 @@ def _roi_entries(cache: Path) -> list[dict]:
     return entries
 
 
-def _c3_manifest(cache: Path, somata: dict, data_manifest_sha: str, built_at: str) -> dict:
+def _check_point(somata: dict) -> dict:
+    """First somata.bin row: raw voxels, and scene µm from the float64 formula."""
+    voxel = [float(v) for v in somata["checkVoxel"]]
+    scene = voxels_to_scene(
+        np.asarray([voxel], dtype=np.float64), somata["offset"], somata["axes"]
+    )[0]
+    return {"voxel": voxel, "sceneUm": [float(v) for v in scene]}
+
+
+def _c3_manifest(cache: Path, somata: dict, assets_manifest_sha: str, built_at: str) -> dict:
     manifest = {
         "schemaVersion": SCHEMA_VERSION,
         "dataset": DATASET,
-        "dataManifestDigest": data_manifest_sha,
+        "assetsManifestDigest": assets_manifest_sha,
         "builtAt": built_at,
         "builder": {"name": BUILDER_NAME, "version": __version__},
         "transform": {
             "scale": SCALE_UM_PER_VOXEL,
             "offset": list(somata["offset"]),
             "axes": somata["axes"],
+            "check": _check_point(somata),
         },
         "superclasses": list(somata["superclasses"]),
         "somata": {
@@ -202,7 +208,7 @@ def build_cache(cache: Path, frame: pd.DataFrame, primary, built_at: str | None 
         "parquetSha256": provenance["files"][ROI_PARQUET]["sha256"],
         "somataSha256": provenance["somata.bin"]["sha256"],
         "somataBytes": len(somata["bytes"]),
-        "dataManifestDigest": data_sha,
+        "assetsManifestDigest": data_sha,
         "sums": finger["sums"],
         "columns": list(COLUMNS),
         "builtAt": built_at,
@@ -256,8 +262,24 @@ def verify_cache(cache: Path) -> list[str]:
         validate("manifest", c3)
     except ValueError as exc:
         problems.append(str(exc))
-    if c3.get("dataManifestDigest") != file_sha256(manifest_path):
-        problems.append("dataManifestDigest is not the sha256 of MANIFEST.json")
+    if c3.get("assetsManifestDigest") != file_sha256(manifest_path):
+        problems.append("assetsManifestDigest is not the sha256 of MANIFEST.json")
+    transform = c3.get("transform") or {}
+    check = transform.get("check") or {}
+    voxel, scene_um = check.get("voxel"), check.get("sceneUm")
+    if not (
+        isinstance(voxel, list) and isinstance(scene_um, list) and len(voxel) == 3 and len(scene_um) == 3
+    ):
+        problems.append("transform.check is missing voxel or sceneUm")
+    else:
+        got = voxels_to_scene(
+            np.asarray([voxel], dtype=np.float64), transform["offset"], transform["axes"]
+        )[0]
+        if max(abs(float(a) - float(b)) for a, b in zip(got, scene_um)) > 1e-6:
+            problems.append(
+                "transform.check sceneUm "
+                f"{scene_um} != axes(voxel*0.008)-offset {[float(v) for v in got]}"
+            )
     blob = somata_path.read_bytes()
     somata_meta = c3.get("somata", {})
     if somata_meta.get("bytes") != len(blob):
