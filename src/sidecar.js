@@ -7,9 +7,12 @@ import { APP_VERSION, PIPELINE_VERSION, SCHEMA_VERSION } from "./version.js";
 // go through here, so the version provenance (schema/pipeline/app) is stamped in exactly
 // one place and can be enforced by a unit test (test/versioning.test.js). Changing the
 // envelope shape now means changing one function, not hunting call sites.
-export function buildAnnotationSidecar(annotations, sourceFilename = null) {
+// buildModelPredictionsBlock() is the optional research-embedding provenance
+// block. It is not added unless a caller passes it in, so annotation files
+// written by the app stay the same shape.
+export function buildAnnotationSidecar(annotations, sourceFilename = null, options = null) {
   const list = Array.isArray(annotations) ? annotations : [];
-  return {
+  const sidecar = {
     schemaVersion: SCHEMA_VERSION,
     pipelineVersion: PIPELINE_VERSION,
     appVersion: APP_VERSION,
@@ -17,6 +20,39 @@ export function buildAnnotationSidecar(annotations, sourceFilename = null) {
     exportedAt: new Date().toISOString(),
     annotationCount: list.length,
     annotations: list,
+  };
+  // Absent unless a caller asks. Annotation exports stay the same shape; the
+  // research embedding spike attaches its provenance block explicitly.
+  const predictions = options && options.modelPredictions;
+  if (predictions && typeof predictions === "object") sidecar.modelPredictions = predictions;
+  return sidecar;
+}
+
+/**
+ * Provenance for one research embedding run. Not a diagnosis. The annotation
+ * sidecar carries this only when buildAnnotationSidecar is given it; the block
+ * stamps the same app versions as every other export plus the model identity.
+ */
+export function buildModelPredictionsBlock(meta = {}) {
+  const src = meta && typeof meta === "object" ? meta : {};
+  const embeddingShape = Array.isArray(src.embeddingShape) ? src.embeddingShape.map(Number) : null;
+  const channelCount = Number.isInteger(src.channelCount) ? src.channelCount : null;
+  const windowSec = Number(src.windowSec);
+  return {
+    kind: "react-eeg-model-predictions",
+    researchOnly: true,
+    notDiagnostic: true,
+    schemaVersion: SCHEMA_VERSION,
+    pipelineVersion: PIPELINE_VERSION,
+    appVersion: APP_VERSION,
+    modelId: typeof src.modelId === "string" && src.modelId ? src.modelId : null,
+    revision: typeof src.revision === "string" && src.revision ? src.revision : null,
+    weightsLicense: typeof src.weightsLicense === "string" && src.weightsLicense ? src.weightsLicense : "CC-BY-NC-4.0",
+    mlPipelineVersion: typeof src.mlPipelineVersion === "string" && src.mlPipelineVersion ? src.mlPipelineVersion : null,
+    embeddingShape,
+    channelCount,
+    windowSec: Number.isFinite(windowSec) ? windowSec : 8,
+    createdAt: typeof src.createdAt === "string" && src.createdAt ? src.createdAt : new Date().toISOString(),
   };
 }
 
@@ -55,9 +91,13 @@ export function parseAnnotationSidecar(input) {
       channel: Number.isInteger(a.channel) ? a.channel : -1,
     });
   }
-  return {
+  const out = {
     annotations,
     sourceFilename: (!Array.isArray(data) && typeof data.sourceFilename === "string" && data.sourceFilename) ? data.sourceFilename : null,
     skipped: list.length - annotations.length,
   };
+  if (!Array.isArray(data) && data && data.modelPredictions && typeof data.modelPredictions === "object") {
+    out.modelPredictions = data.modelPredictions;
+  }
+  return out;
 }

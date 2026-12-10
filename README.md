@@ -189,6 +189,35 @@ loudly** with a restore hint rather than silently skipping:
 git checkout -- public/seed-edfs/
 ```
 
+## Research embeddings (Universal Brain Model)
+
+Optional, local, and **research-only**. REACT EEG does not diagnose, monitor, or decide anything about a person. [Meta's Universal Brain Model](https://github.com/facebookresearch/universal-brain) card says the same: clinical diagnosis, monitoring, and any decision about an individual are out of scope. The embeddings are features for research, not a result to act on.
+
+The spike lives in [`react-eeg-ml/`](react-eeg-ml/) and is not part of `npm install`, the Vite bundle, or the desktop build. A thin client, [`src/ml-client.js`](src/ml-client.js), can call it. Nothing in the Review UI calls it yet.
+
+| Piece | License | In this repo? |
+| --- | --- | --- |
+| This app, including `react-eeg-ml/` and `src/ml-client.js` | AGPL-3.0-or-later | Yes |
+| Model code (`pip install universal-brain`) | MIT | No |
+| Weights ([`facebook/universal-brain-tiny`](https://huggingface.co/facebook/universal-brain-tiny), and the small / base checkpoints) | **CC BY-NC 4.0** | **No. Not bundled.** You download them yourself (the first local run fetches the pinned `v0.1` revision into your Hugging Face cache). Non-commercial use only. |
+
+The helper listens on `127.0.0.1` only. It reads an EDF path you give it and returns embeddings to that same machine. Recordings, samples, and embeddings are not uploaded. Installing Python packages and downloading the weights are the only network steps. EEG is still PHI-class data: keep the files and the vectors local, and don't paste them into a hosted chat.
+
+What the mapper will and won't accept:
+
+- Scalp labels (`Fp1`, `EEG Fp1-Ref`, `Fc3.`) are placed with MNE's **10-05** montage (`colin27_1005`, formerly `standard_1005`), which includes 10-20, then transformed from MNE's head frame into **MNI305** metres. These EDFs do not store digitized coordinates, so the standard montage is the position source.
+- Legacy temporal names `T3/T4/T5/T6` alias to `T7/T8/P7/P8` when the montage only has the modern spelling. The current 10-05 montage still lists `T3`–`T6` themselves, so an eegmat file keeps those names and their positions.
+- ECG, EOG, EMG, and annotation channels are dropped.
+- A **bipolar or derived-only** recording (`FP1-F7`, Sleep-EDF's `Fpz-Cz`) is refused with an error. A difference of two electrodes has no single position, and this spike does not try to invert a montage. `EEG A2-A1` on the eegmat seeds is dropped for the same reason; the other 19 channels are referential and are kept.
+
+Preprocessing is the model's, not a copy of it: 200 Hz, band-pass 0.1–75 Hz, notch at 50 and 60 Hz (the extractor also notches harmonics), 8 s windows, then a mean-pooled vector per window. Pinned checkpoint: `facebook/universal-brain-tiny` @ `v0.1` (`666e42d5bd724131ad33e6d50315abd2fe0b6d8b`).
+
+Install, the localhost API, and the demo command are in [`react-eeg-ml/README.md`](react-eeg-ml/README.md). The demo file is `public/seed-edfs/MAT-S00-rest.edf`.
+
+```bash
+react-eeg-ml/.venv/bin/python -m react_eeg_ml --edf public/seed-edfs/MAT-S00-rest.edf
+```
+
 ### Deploy to GitHub Pages
 
 1. Push this repo to GitHub

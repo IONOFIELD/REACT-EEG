@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "react-eeg-ml"
+version = "0.1.0"
+description = "Optional research-only local EEG embeddings for REACT-EEG (Universal Brain Model)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "Jayson Leach" }]
+keywords = ["eeg", "research"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+  "numpy",
+  "mne>=1.8",
+  "universal-brain==0.1.1",
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+]
+
+[project.scripts]
+react-eeg-ml = "react_eeg_ml.demo:main"
+react-eeg-ml-serve = "react_eeg_ml.service:main"
+
+[tool.setuptools.packages.find]
+include = ["react_eeg_ml*"]

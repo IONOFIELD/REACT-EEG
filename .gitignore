@@ -26,3 +26,11 @@ AUDIT-v13.md
 AUDIT-v15.7-improvements.md
 AUDIT-deid-export.md
 AUDIT-live-acquire.md
+
+# Optional research-embedding spike (react-eeg-ml/). The Universal Brain weights
+# are CC BY-NC and must never be committed; the Hub cache lives outside the repo.
+react-eeg-ml/.venv/
+react-eeg-ml/*.egg-info/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
