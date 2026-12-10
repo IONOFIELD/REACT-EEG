@@ -30,3 +30,6 @@ AUDIT-live-acquire.md
 # Python bytecode / test caches
 __pycache__/
 .pytest_cache/
+
+# WP3 connectome cache. Built locally from neuPrint/GCS; do not commit.
+services/fly-assets/cache/
