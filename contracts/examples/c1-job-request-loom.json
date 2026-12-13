@@ -9,7 +9,7 @@
     "rateHz": 200,
     "onMs": 300,
     "offMs": 360,
-    "trials": [{ "onMs": 300, "offMs": 360 }, { "onMs": 960, "offMs": 1020 }, { "onMs": 1620, "offMs": 1680 }],
+    "trials": [{ "onMs": 300, "offMs": 360 }, { "onMs": 660, "offMs": 720 }, { "onMs": 1020, "offMs": 1080 }],
     "schedule": {
       "source": "flycns.protocols.loom_protocol",
       "params": { "n_trials": 3, "burst_ms": 60, "gap_ms": 300 }
