@@ -11,6 +11,8 @@ patient field, the h5 `kind` attribute, and the sidecar `simulation.kind` and `n
 |---|---|
 | `roi_proxy.py` | `roi-rate-alpha/1`: spikes → alpha-kernel (τ 5 ms) synaptic-event rate per ROI at the sim rate → FIR anti-alias resample to 1 kHz. `roi-psp-proxy/1` is a stub with the formula and the open approximation written in its docstring. |
 | `export_edf.py` | EDF+C writer (pyedflib), stimulus TALs, `spikes.h5` (temporaldata, same layout as FLYCNS `scripts/export_brainsets.py`), C2 sidecar, one-call `export_sim_dataset()`. Validates the sidecar against C2 before writing anything. |
+| `bundle.py` | `export_run_bundle()`: everything `export_sim_dataset()` writes, plus `spikes.bin`, `units.json`, `analysis.json` and `bundle.json` (C5 `run-bundle/1`, every file with bytes + sha256, written last). **WP1 should call this one.** |
+| `../analysis/analysis.py` | C5 `sim-analysis/1`: PSTH, latency (baseline-threshold), cascade (BFS over active cells), population (PCA). The reference implementation; REACT only renders it. |
 | `tools/react_parse.mjs` | Reads an EDF with REACT's own parsers (`src/edf.js`, plus the TAL parser cut unchanged from `App.jsx`) and prints JSON. Used by the tests. |
 | `tests/` | 34 tests on a hand-built 10-neuron graph, built in code at test time. Nothing is committed as a data fixture, and nothing goes under REACT's `test/` or `public/`. |
 
@@ -20,7 +22,7 @@ From `services/flysim-svc/`:
 
 ```
 pip install -r export/requirements.txt
-python -m pytest export/tests -q
+python -m pytest export/tests analysis/tests -q
 ```
 
 `node` (18+) must be on PATH for the REACT-parser test; it is skipped otherwise.
