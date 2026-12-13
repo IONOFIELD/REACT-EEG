@@ -5,11 +5,20 @@
 // is open. Renders a verified run bundle (C5 run-bundle/1); every number comes from the bundle's
 // files (analysis computed by the Python engine), nothing is recomputed here except per-unit spike
 // counts for the raster. Lazy-loaded from App.jsx so the EEG app does not grow.
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from "react";
 import { parseEDFWindow, parseEDFHeader } from "../edf.js";
 import { createSimClock } from "../sim-clock.js";
 import { parseSpikesBin, manifestProblems, matchFiles, verifyBuffers, saveBundle, loadBundle, deleteBundle, bundleRecordProblems } from "./bundle.js";
+import { c3ManifestProblems, somataFileProblems, somaMappingProblems, saveAssets, loadAssets, deleteAssets } from "./assets.js";
 import { windowRange, unitSummaries, orderUnits, groupBreaks, superclassColor, heat, psthRowOrder, stimulusWindows, SORT_MODES } from "./logic.js";
+
+// WP4's 3D connectome lives in ./connectome3d/ (Grok). import.meta.glob matches nothing until those
+// files exist, so Model Lab builds and runs without them and picks them up when they land; three.js
+// stays in their lazy chunk.
+const C3D_LOADER = Object.values(import.meta.glob("./connectome3d/Connectome3D.jsx"))[0];
+const SOMATA_LOADER = Object.values(import.meta.glob("./connectome3d/somata.js"))[0];
+const Connectome3D = C3D_LOADER ? lazy(C3D_LOADER) : null;
+export const HAS_3D = Boolean(C3D_LOADER && SOMATA_LOADER);
 
 const C = {
   bg: "#070707", panel: "#0c0c0c", line: "#1c1c1c", text: "#d4d4d4", quiet: "#777", faint: "#444",
@@ -282,6 +291,81 @@ function TrialsPanel({ d, selection, onSelect }) {
   </div>;
 }
 
+function useConnectomeAssets() {
+  const [state, setState] = useState({ status: "loading", entry: null, problems: null });
+  useEffect(() => {
+    let live = true;
+    loadAssets().then((entry) => live && setState({ status: entry ? "ready" : "missing", entry, problems: null }))
+      .catch((e) => live && setState({ status: "missing", entry: null, problems: [String(e?.message || e)] }));
+    return () => { live = false; };
+  }, []);
+  const attach = useCallback(async (fileList) => {
+    const files = Array.from(fileList || []);
+    const mf = files.find((f) => f.name.endsWith(".json")), sb = files.find((f) => f.name === "somata.bin");
+    const fail = (problems) => setState((s) => ({ ...s, problems }));
+    if (!mf || !sb) return fail(["Select both c3-manifest.json and somata.bin from the fly-assets cache folder."]);
+    try {
+      const manifest = JSON.parse(new TextDecoder().decode(await mf.arrayBuffer()));
+      const mp = c3ManifestProblems(manifest);
+      if (mp.length) return fail(mp);
+      const somata = await sb.arrayBuffer();
+      const fp = await somataFileProblems(manifest, somata);
+      if (fp.length) return fail(fp);
+      const entry = { manifest, somata, attachedAt: new Date().toISOString() };
+      await saveAssets(entry);
+      setState({ status: "ready", entry, problems: null });
+    } catch (e) { fail([String(e?.message || e)]); }
+  }, []);
+  const detach = useCallback(async () => { await deleteAssets(); setState({ status: "missing", entry: null, problems: null }); }, []);
+  return { ...state, attach, detach };
+}
+
+function ConnectomePanel({ d, clock, tSec, selection, onSelect }) {
+  const assets = useConnectomeAssets();
+  const [parsed, setParsed] = useState({ somata: null, problems: null, noSoma: 0 });
+  useEffect(() => {
+    let live = true;
+    setParsed({ somata: null, problems: null, noSoma: 0 });
+    if (assets.status !== "ready") return undefined;
+    SOMATA_LOADER().then((mod) => {
+      const somata = mod.parseSomataBin(assets.entry.somata, assets.entry.manifest);
+      const { problems, noSoma } = somaMappingProblems(d.units, somata.bodyId);
+      if (live) setParsed({ somata: problems.length ? null : somata, problems: problems.length ? problems : null, noSoma });
+    }).catch((e) => live && setParsed({ somata: null, problems: [String(e?.message || e)], noSoma: 0 }));
+    return () => { live = false; };
+  }, [assets.status, assets.entry, d]);
+  const picker = (label) => <label style={{ ...btn, display: "inline-block", padding: "4px 10px" }}>
+    {label}<input type="file" multiple accept=".json,.bin" style={{ display: "none" }} onChange={(e) => assets.attach(e.target.files)} />
+  </label>;
+  if (assets.status === "loading") return <Empty text="Loading connectome assets…" />;
+  if (assets.status === "missing") return <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO }}>
+    <div style={{ maxWidth: 560, fontSize: 12, lineHeight: 1.6, color: C.text }}>
+      <div style={{ color: C.accent, fontWeight: 700, marginBottom: 8 }}>3D CONNECTOME · assets needed once</div>
+      <div style={{ color: C.quiet, marginBottom: 12 }}>Select <code style={{ color: C.text }}>c3-manifest.json</code> and <code style={{ color: C.text }}>somata.bin</code> from the
+        fly-assets cache folder (built by <code style={{ color: C.text }}>python -m fly_assets build</code>). They are checked against the manifest's size and SHA-256 and
+        kept for every run on this computer.</div>
+      {picker("Select connectome assets…")}
+      {assets.problems && <ul style={{ color: C.inh, marginTop: 12, paddingLeft: 18 }}>{assets.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+    </div>
+  </div>;
+  const m = assets.entry.manifest;
+  return <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 10, color: C.quiet, padding: "6px 16px", fontFamily: MONO }}>
+      <span>assets {m.assetsManifestDigest.slice(0, 10)} · built {String(m.builtAt).slice(0, 10)}{parsed.noSoma ? ` · ${parsed.noSoma} recorded unit(s) have no soma position` : ""}</span>
+      <span style={{ flex: 1 }} />{picker("Replace assets…")}<button style={{ ...btn, color: C.quiet }} onClick={assets.detach}>Detach</button>
+    </div>
+    <div style={{ flex: 1, position: "relative", minHeight: 0 }}>
+      {parsed.problems && <div role="alert" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center", color: C.inh, fontFamily: MONO, fontSize: 11 }}>
+        Not drawn: {parsed.problems.join(" · ")}. Replace the assets with the fly-assets cache this run was made with.</div>}
+      {!parsed.problems && !parsed.somata && <Empty text="Reading somata…" />}
+      {parsed.somata && <Suspense fallback={<Empty text="Loading 3D view…" />}>
+        <Connectome3D somata={parsed.somata} units={d.units} spikes={d.spikes} windows={d.windows} clock={clock}
+          tSec={tSec} selection={selection} onSelect={onSelect} />
+      </Suspense>}
+    </div>
+  </div>;
+}
+
 function CascadePanel({ d, selection, onSelect }) {
   const c = d.analysis?.cascade;
   const layout = useMemo(() => {
@@ -430,7 +514,7 @@ function AttachView({ record, report, onFiles }) {
 }
 
 // ── shell ────────────────────────────────────────────────────────────────────────────────────
-const TABS = [["raster", "Raster"], ["psth", "PSTH"], ["latency", "Latency"], ["trials", "Trials"], ["cascade", "Cascade"], ["electrodes", "Electrodes"]];
+const TABS = [["raster", "Raster"], ["psth", "PSTH"], ["latency", "Latency"], ["trials", "Trials"], ["cascade", "Cascade"], ["electrodes", "Electrodes"], ["3d", "3D"]];
 
 export default function ModelLab({ record, onOpenEegView }) {
   const bundle = useRunBundle(record);
@@ -467,7 +551,7 @@ export default function ModelLab({ record, onOpenEegView }) {
   </div>;
 
   const sim = d.sim, m = d.manifest;
-  const tabs = TABS.filter(([k]) => (k !== "cascade" || d.analysis?.cascade) && (k !== "trials" || d.analysis?.trials));
+  const tabs = TABS.filter(([k]) => (k !== "cascade" || d.analysis?.cascade) && (k !== "trials" || d.analysis?.trials) && (k !== "3d" || HAS_3D));
   return <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, background: C.bg, color: C.text, fontFamily: MONO }} data-model-lab>
     <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
       {/* left rail: the run */}
@@ -511,6 +595,7 @@ export default function ModelLab({ record, onOpenEegView }) {
             ? <LatencyPanel lat={d.analysis.latency} selection={selection} onSelect={setSelection} />
             : <Empty text="This bundle has no latency section." />)}
           {tab === "trials" && <TrialsPanel d={d} selection={selection} onSelect={setSelection} />}
+          {tab === "3d" && HAS_3D && <ConnectomePanel d={d} clock={clock} tSec={tSec} selection={selection} onSelect={setSelection} />}
           {tab === "cascade" && <CascadePanel d={d} selection={selection} onSelect={setSelection} />}
           {tab === "electrodes" && <ElectrodesPanel d={d} view={view} tSec={tSec} onCursor={setCursor} />}
         </div>

@@ -108,23 +108,26 @@ export async function verifyBuffers(manifest, buffers) {
 }
 
 // ── storage ──────────────────────────────────────────────────────────────────────────────────
-const DB_NAME = "react-eeg-model-lab", DB_VERSION = 1, STORE = "bundles";
+// v1: bundles (one run per record). v2 adds assets (connectome files shared by every run).
+const DB_NAME = "react-eeg-model-lab", DB_VERSION = 2, STORE = "bundles", ASSET_STORE = "assets";
 
 function openDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE); };
+    req.onupgradeneeded = () => {
+      for (const name of [STORE, ASSET_STORE]) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
+    };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
 
-async function tx(mode, fn) {
+export async function tx(mode, fn, store = STORE) {
   const db = await openDb();
   try {
     return await new Promise((resolve, reject) => {
-      const t = db.transaction(STORE, mode);
-      const req = fn(t.objectStore(STORE));
+      const t = db.transaction(store, mode);
+      const req = fn(t.objectStore(store));
       t.oncomplete = () => resolve(req?.result ?? null);
       t.onerror = () => reject(t.error);
     });
@@ -135,6 +138,7 @@ async function tx(mode, fn) {
 export const saveBundle = (recordFilename, entry) => tx("readwrite", (s) => s.put(entry, recordFilename));
 export const loadBundle = (recordFilename) => tx("readonly", (s) => s.get(recordFilename));
 export const deleteBundle = (recordFilename) => tx("readwrite", (s) => s.delete(recordFilename));
+export { ASSET_STORE };
 
 /** A bundle may only be attached to the record imported from its own EDF. `record.sourceFile` is the
  *  picked file's name at import; records without it fall back to channel count and sample rate. */
