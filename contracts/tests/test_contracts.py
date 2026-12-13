@@ -267,6 +267,10 @@ def checks_problems(c):
         out.append("totals do not match the checks")
     if t["independent"] != count([k for k in c["checks"] if k["independent"]]):
         out.append("independent totals do not match")
+    src = (c.get("source") or {}).get("modelHash")
+    for k in c["checks"]:
+        if src and k.get("runRef") and k["runRef"]["modelHash"] != src:
+            out.append(f"check {k['id']} runRef.modelHash differs from source.modelHash (use the model-only hash; the per-benchmark hash goes in registration)")
     return out
 
 
@@ -354,6 +358,7 @@ C5_ARITH_BAD = [
     ("c5-analysis-trials.json", analysis_problems, lambda d: d["trials"]["psth"]["groups"][1]["rateHz"].pop(), "trials psth group GF"),
     ("c5-checks.json", checks_problems, lambda d: d["totals"].update({"pass": 2}), "totals do not match"),
     ("c5-checks.json", checks_problems, lambda d: d["checks"][1].update(independent=True), "independent totals"),
+    ("c5-checks.json", checks_problems, lambda d: d["checks"][0]["runRef"].update(modelHash="3a46de67" + "0" * 56), "differs from source.modelHash"),
     ("c5-bundle.json", bundle_problems, lambda d: d["files"].pop(2), "missing role spikes-bin"),
     ("c5-bundle.json", bundle_problems, lambda d: d["files"].append(dict(d["files"][0])), "listed twice"),
 ]

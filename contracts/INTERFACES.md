@@ -266,6 +266,7 @@ All new fields are optional, so every existing payload stays valid.
 | C1 `POST …/cancel` route | WP1 implemented it; it was not written down. |
 | C1 `exportRequest` | The export body had no schema. It also states that ROI weights must be real synapse counts. |
 | C1 `jobStatus.provenance` | WP1 had the values only in headers. |
+| C5 `runRef.modelHash` defined as the model-only hash (`registry.model_state()`, no scripts); `runRef.bundle` may be a FLYCNS results folder; optional `check.registration {file, hash}` for the per-benchmark registration hash; checks must share `source.modelHash` | WP9 (#15) had the registration hash in `runRef.modelHash`, so a check never matched the run bundle of the same frozen model. |
 
 ### C5 added (13 Dec 2026)
 

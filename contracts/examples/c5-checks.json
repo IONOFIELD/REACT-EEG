@@ -28,7 +28,8 @@
         "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
         "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
-      }
+      },
+      "registration": { "file": "results/gf_escape/registration_v5.json", "hash": "3a46de6700000000000000000000000000000000000000000000000000000000" }
     },
     {
       "id": "sugar.mn9.rate",

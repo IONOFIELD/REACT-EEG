@@ -207,6 +207,8 @@ function checksProblems(c) {
   const t = c.totals, all = count(c.checks), ind = count(c.checks.filter((k) => k.independent));
   if (["scored", "pass", "fail", "unresolved"].some((k) => t[k] !== all[k])) out.push("totals do not match the checks");
   if (["scored", "pass", "fail", "unresolved"].some((k) => t.independent[k] !== ind[k])) out.push("independent totals do not match");
+  const src = c.source?.modelHash;
+  for (const k of c.checks) if (src && k.runRef && k.runRef.modelHash !== src) out.push(`check ${k.id} runRef.modelHash differs from source.modelHash (use the model-only hash; the per-benchmark hash goes in registration)`);
   return out;
 }
 
@@ -276,6 +278,7 @@ describe("contracts: C5 schema and arithmetic", () => {
     ["c5-analysis-trials.json", analysisProblems, (d) => { d.trials.psth.groups[1].rateHz.pop(); }, "trials psth group GF"],
     ["c5-checks.json", checksProblems, (d) => { d.totals.pass = 2; }, "totals do not match"],
     ["c5-checks.json", checksProblems, (d) => { d.checks[1].independent = true; }, "independent totals"],
+    ["c5-checks.json", checksProblems, (d) => { d.checks[0].runRef.modelHash = "3a46de67" + "0".repeat(56); }, "differs from source.modelHash"],
     ["c5-bundle.json", bundleProblems, (d) => { d.files.splice(2, 1); }, "missing role spikes-bin"],
     ["c5-bundle.json", bundleProblems, (d) => { d.files.push({ ...d.files[0] }); }, "listed twice"],
   ];
