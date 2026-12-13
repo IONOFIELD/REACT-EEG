@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "run-bundle/1",
+  "name": "FLYCNS-SIM-1A2B3C-20260101-001",
+  "kind": "SIMULATED",
+  "createdAt": "2026-12-13T14:00:00Z",
+  "producer": {
+    "name": "flysim-svc/export",
+    "version": "0.2.0"
+  },
+  "provenance": {
+    "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
+    "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+    "dataManifestDigest": "4444444444444444444444444444444444444444444444444444444444444444",
+    "seed": 0,
+    "dtMs": 0.1
+  },
+  "files": [
+    {
+      "role": "edf",
+      "path": "FLYCNS-SIM-1A2B3C-20260101-001.edf",
+      "bytes": 1048832,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "role": "spikes-h5",
+      "path": "FLYCNS-SIM-1A2B3C-20260101-001.spikes.h5",
+      "bytes": 524288,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "role": "spikes-bin",
+      "path": "FLYCNS-SIM-1A2B3C-20260101-001.spikes.bin",
+      "bytes": 80032,
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    {
+      "role": "units",
+      "path": "FLYCNS-SIM-1A2B3C-20260101-001.units.json",
+      "bytes": 20480,
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    {
+      "role": "analysis",
+      "path": "FLYCNS-SIM-1A2B3C-20260101-001.analysis.json",
+      "bytes": 9120,
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    {
+      "role": "sidecar",
+      "path": "FLYCNS-SIM-1A2B3C-20260101-001.sim.json",
+      "bytes": 4096,
+      "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+  ]
+}

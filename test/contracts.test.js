@@ -129,3 +129,97 @@ describe("contracts: C3 arithmetic cross-checks", () => {
   ];
   BAD_T.forEach((mutate, i) => it(`catches bad transform check #${i + 1}`, () => { const d = m(); mutate(d.transform); expect(transformProblems(d).length).toBe(1); }));
 });
+
+// ── C5 arithmetic JSON Schema cannot express (same rules as contracts/tests/test_contracts.py) ──
+const C5 = "c5-sim-analysis.schema.json";
+const BUNDLE_REQUIRED = ["edf", "spikes-h5", "spikes-bin", "units", "sidecar"];
+
+function analysisProblems(a) {
+  const out = [];
+  const p = a.psth;
+  if (p) {
+    if (p.baselineMs[0] >= p.baselineMs[1]) out.push("psth baseline start >= end");
+    for (const g of p.groups) if (g.rateHz.length !== p.nBins) out.push(`psth group ${g.key} has ${g.rateHz.length} bins, nBins ${p.nBins}`);
+    if (new Set(p.groups.map((g) => g.key)).size !== p.groups.length) out.push("psth group keys repeat");
+  }
+  if (a.latency && a.latency.rule.baselineMs[0] >= a.latency.rule.baselineMs[1]) out.push("latency baseline start >= end");
+  const c = a.cascade;
+  if (c) {
+    const hop = new Map(c.nodes.map((n) => [n.bodyId, n.hop]));
+    if (hop.size !== c.nodes.length) out.push("cascade node repeats");
+    for (const s of c.stimulated) if (hop.get(s) !== 0) out.push(`stimulated ${s} is not a hop-0 node`);
+    for (const e of c.edges) {
+      if (!hop.has(e.pre) || !hop.has(e.post)) out.push(`edge ${e.pre}->${e.post} references a missing node`);
+      else if (hop.get(e.post) > hop.get(e.pre) + 1) out.push(`edge ${e.pre}->${e.post} jumps more than one hop`);
+    }
+    if ([...hop.values()].some((h) => h > c.maxHops)) out.push("a node exceeds maxHops");
+  }
+  const pop = a.population;
+  if (pop) {
+    if (pop.explainedVariance.length !== pop.components) out.push("explainedVariance length != components");
+    if (pop.explainedVariance.reduce((s, v) => s + v, 0) > 1 + 1e-9) out.push("explainedVariance sums above 1");
+    for (const cond of pop.conditions) if (cond.trajectory.some((pt) => pt.length !== pop.components)) out.push(`trajectory ${cond.label} point length != components`);
+  }
+  return out;
+}
+
+function checksProblems(c) {
+  const out = [];
+  if (new Set(c.checks.map((k) => k.id)).size !== c.checks.length) out.push("check ids repeat");
+  const count = (items) => ({ scored: items.length, pass: items.filter((k) => k.verdict === "pass").length,
+    fail: items.filter((k) => k.verdict === "fail").length, unresolved: items.filter((k) => k.verdict === "unresolved").length });
+  const t = c.totals, all = count(c.checks), ind = count(c.checks.filter((k) => k.independent));
+  if (["scored", "pass", "fail", "unresolved"].some((k) => t[k] !== all[k])) out.push("totals do not match the checks");
+  if (["scored", "pass", "fail", "unresolved"].some((k) => t.independent[k] !== ind[k])) out.push("independent totals do not match");
+  return out;
+}
+
+function bundleProblems(b) {
+  const out = [], roles = b.files.map((f) => f.role), paths = b.files.map((f) => f.path);
+  for (const r of BUNDLE_REQUIRED) if (!roles.includes(r)) out.push(`missing role ${r}`);
+  for (const r of new Set(roles)) if (roles.filter((x) => x === r).length > 1) out.push(`role ${r} listed twice`);
+  if (new Set(paths).size !== paths.length) out.push("paths repeat");
+  for (const p of paths) if (!p.startsWith(`${b.name}.`)) out.push(`${p} does not start with the bundle name`);
+  return out;
+}
+
+describe("contracts: C5 schema and arithmetic", () => {
+  const ex = (n) => structuredClone(readJson(`examples/${n}`));
+  it("examples pass the arithmetic checks", () => {
+    expect(analysisProblems(ex("c5-analysis.json"))).toEqual([]);
+    expect(checksProblems(ex("c5-checks.json"))).toEqual([]);
+    expect(bundleProblems(ex("c5-bundle.json"))).toEqual([]);
+  });
+  const BAD = [
+    ["analysis", "c5-analysis.json", (d) => { d.schemaVersion = "sim-analysis/2"; }, "analysis version"],
+    ["analysis", "c5-analysis.json", (d) => { d.kind = "RECORDED"; }, "analysis not SIMULATED"],
+    ["analysis", "c5-analysis.json", (d) => { d.psth.grouping = "lobe"; }, "unknown grouping"],
+    ["analysis", "c5-analysis.json", (d) => { d.latency.rule.kind = "half-max"; }, "unknown latency rule"],
+    ["analysis", "c5-analysis.json", (d) => { d.cascade.edges[0].sign = 0; }, "edge sign 0"],
+    ["analysis", "c5-analysis.json", (d) => { d.population.components = 0; }, "zero components"],
+    ["checks", "c5-checks.json", (d) => { d.checks[0].verdict = "maybe"; }, "unknown verdict"],
+    ["checks", "c5-checks.json", (d) => { delete d.checks[0].citation; }, "check without citation"],
+    ["checks", "c5-checks.json", (d) => { d.checks[0].citation.url = "http://x.org"; }, "citation url not https"],
+    ["bundle", "c5-bundle.json", (d) => { d.name = "run-1"; }, "bundle name off convention"],
+    ["bundle", "c5-bundle.json", (d) => { d.files[0].path = "sub/x.edf"; }, "path with a folder"],
+    ["bundle", "c5-bundle.json", (d) => { d.provenance.dtMs = 0.2; }, "dt FLYCNS never ran"],
+    ["bundle", "c5-bundle.json", (d) => { d.kind = "CLINICAL"; }, "bundle not SIMULATED"],
+  ];
+  for (const [def, name, mutate, why] of BAD) {
+    it(`rejects: ${why}`, () => { const d = ex(name); mutate(d); expect(compile(C5, def)(d)).toBe(false); });
+  }
+  const ARITH = [
+    ["c5-analysis.json", analysisProblems, (d) => { d.psth.groups[0].rateHz.pop(); }, "bins"],
+    ["c5-analysis.json", analysisProblems, (d) => { d.cascade.edges.push({ pre: 10001, post: 99, synapses: 1, sign: 1 }); }, "missing node"],
+    ["c5-analysis.json", analysisProblems, (d) => { d.cascade.nodes[0].hop = 1; }, "not a hop-0 node"],
+    ["c5-analysis.json", analysisProblems, (d) => { d.cascade.edges.push({ pre: 10001, post: 5813105172, synapses: 3, sign: 1 }); }, "jumps more than one hop"],
+    ["c5-analysis.json", analysisProblems, (d) => { d.population.explainedVariance.push(0.1); }, "explainedVariance length"],
+    ["c5-checks.json", checksProblems, (d) => { d.totals.pass = 2; }, "totals do not match"],
+    ["c5-checks.json", checksProblems, (d) => { d.checks[1].independent = true; }, "independent totals"],
+    ["c5-bundle.json", bundleProblems, (d) => { d.files.splice(2, 1); }, "missing role spikes-bin"],
+    ["c5-bundle.json", bundleProblems, (d) => { d.files.push({ ...d.files[0] }); }, "listed twice"],
+  ];
+  for (const [name, check, mutate, msg] of ARITH) {
+    it(`catches: ${msg}`, () => { const d = ex(name); mutate(d); expect(check(d).some((p) => p.includes(msg))).toBe(true); });
+  }
+});

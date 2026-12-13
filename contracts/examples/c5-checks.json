@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "sim-checks/1",
+  "source": {
+    "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
+    "generation": 5,
+    "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9"
+  },
+  "producer": {
+    "name": "flysim-svc/checks",
+    "version": "0.1.0"
+  },
+  "checks": [
+    {
+      "id": "loom.gf.latency",
+      "description": "Giant fiber first spike after loom onset",
+      "independent": true,
+      "modelValue": 4.1,
+      "publishedValue": 4.0,
+      "unit": "ms",
+      "tolerance": "within 25% of published",
+      "verdict": "pass",
+      "citation": {
+        "text": "Example citation for the contract test",
+        "doi": "10.0000/example"
+      },
+      "runRef": {
+        "bundle": "FLYCNS-SIM-1A2B3C-20260101-001",
+        "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      }
+    },
+    {
+      "id": "sugar.mn9.rate",
+      "description": "MN9 rate under sugar stimulation",
+      "independent": false,
+      "modelValue": 38.0,
+      "publishedValue": 60.0,
+      "unit": "Hz",
+      "tolerance": "within 25% of published",
+      "verdict": "fail",
+      "citation": {
+        "text": "Example citation for the contract test",
+        "url": "https://example.org/paper"
+      }
+    },
+    {
+      "id": "jo.sound.tuning",
+      "description": "JO-A tuning peak",
+      "independent": true,
+      "modelValue": null,
+      "publishedValue": "200-400 Hz",
+      "unit": "Hz",
+      "tolerance": "peak inside published band",
+      "verdict": "unresolved",
+      "citation": {
+        "text": "Example citation for the contract test"
+      }
+    }
+  ],
+  "totals": {
+    "scored": 3,
+    "pass": 1,
+    "fail": 1,
+    "unresolved": 1,
+    "independent": {
+      "scored": 2,
+      "pass": 1,
+      "fail": 0,
+      "unresolved": 1
+    }
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ionofield.github.io/react-eeg/contracts/c5-sim-analysis.schema.json",
+  "title": "C5 simulation analysis, checks and run bundle",
+  "description": "Files a FLYCNS run bundle carries for Model Lab: analysis.json (sim-analysis/1), checks.json (sim-checks/1) and bundle.json (run-bundle/1). All computed by the Python engine; REACT only renders them. Arithmetic JSON Schema cannot express (array lengths, totals, graph references) is enforced by contracts/tests. SPDX-License-Identifier: AGPL-3.0-or-later.",
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "bodyId": { "type": "integer", "minimum": 1, "description": "MaleCNS bodyId; may exceed 2^32." },
+    "window": {
+      "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2,
+      "description": "[start, end] in ms from t = 0, start < end."
+    },
+    "runRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundle", "flycnsSha", "modelHash", "seed"],
+      "properties": {
+        "bundle": { "type": "string", "minLength": 1, "description": "Bundle name, e.g. FLYCNS-SIM-1A2B3C-20260101-001." },
+        "flycnsSha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "modelHash": { "$ref": "#/$defs/sha256" },
+        "seed": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "producer": {
+      "type": "object", "additionalProperties": false, "required": ["name", "version"],
+      "properties": { "name": { "type": "string", "minLength": 1 }, "version": { "type": "string", "minLength": 1 } }
+    },
+    "grouping": { "enum": ["neuropil", "cellType", "superclass"] },
+
+    "psth": {
+      "description": "Mean firing rate per group per bin. groups[*].rateHz all have nBins values; bin i covers [tStartMs + i*binMs, tStartMs + (i+1)*binMs).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grouping", "binMs", "tStartMs", "nBins", "baselineMs", "groups"],
+      "properties": {
+        "grouping": { "$ref": "#/$defs/grouping" },
+        "binMs": { "type": "number", "exclusiveMinimum": 0 },
+        "tStartMs": { "type": "number", "minimum": 0 },
+        "nBins": { "type": "integer", "minimum": 1 },
+        "baselineMs": { "$ref": "#/$defs/window" },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "nUnits", "rateHz"],
+            "properties": {
+              "key": { "type": "string", "minLength": 1, "description": "Neuropil name, cell type or superclass." },
+              "nUnits": { "type": "integer", "minimum": 1, "description": "Recorded units in the group; rate = spikes / (nUnits * binMs/1000)." },
+              "rateHz": { "type": "array", "items": { "type": "number", "minimum": 0 } }
+            }
+          }
+        }
+      }
+    },
+
+    "latency": {
+      "description": "First-response latency per group under one stated rule, measured from stimulus onset.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grouping", "rule", "stimulusOnMs", "groups"],
+      "properties": {
+        "grouping": { "$ref": "#/$defs/grouping" },
+        "stimulusOnMs": { "type": "number", "minimum": 0 },
+        "rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "k", "consecutiveBins", "binMs", "baselineMs"],
+          "properties": {
+            "kind": { "const": "baseline-threshold", "description": "Response = rate above baseline mean + k*SD for consecutiveBins bins in a row; latency = start of the first such bin minus stimulusOnMs." },
+            "k": { "type": "number", "exclusiveMinimum": 0 },
+            "consecutiveBins": { "type": "integer", "minimum": 1 },
+            "binMs": { "type": "number", "exclusiveMinimum": 0 },
+            "baselineMs": { "$ref": "#/$defs/window" }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "latencyMs", "peakRateHz"],
+            "properties": {
+              "key": { "type": "string", "minLength": 1 },
+              "latencyMs": { "type": ["number", "null"], "minimum": 0, "description": "null = never crossed the threshold." },
+              "peakRateHz": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+
+    "cascade": {
+      "description": "Active subgraph: stimulated cells at hop 0; a cell's hop = shortest path (in edges) from any stimulated cell among active cells. Every edge endpoint is a node.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stimulated", "maxHops", "truncated", "nodes", "edges"],
+      "properties": {
+        "stimulated": { "type": "array", "items": { "$ref": "#/$defs/bodyId" }, "minItems": 1, "uniqueItems": true },
+        "maxHops": { "type": "integer", "minimum": 0 },
+        "truncated": { "type": "boolean", "description": "true when the engine capped nodes or hops." },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["bodyId", "hop", "firstSpikeMs"],
+            "properties": {
+              "bodyId": { "$ref": "#/$defs/bodyId" },
+              "hop": { "type": "integer", "minimum": 0 },
+              "firstSpikeMs": { "type": ["number", "null"], "minimum": 0 }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pre", "post", "synapses", "sign"],
+            "properties": {
+              "pre": { "$ref": "#/$defs/bodyId" },
+              "post": { "$ref": "#/$defs/bodyId" },
+              "synapses": { "type": "integer", "minimum": 1 },
+              "sign": { "enum": [-1, 1], "description": "FLYCNS sign: ACh +1; GABA, Glu, His -1." }
+            }
+          }
+        }
+      }
+    },
+
+    "population": {
+      "description": "PCA of binned per-group rates. explainedVariance has `components` values; each trajectory point has `components` coordinates.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "grouping", "binMs", "components", "explainedVariance", "conditions"],
+      "properties": {
+        "method": { "const": "pca" },
+        "grouping": { "$ref": "#/$defs/grouping" },
+        "binMs": { "type": "number", "exclusiveMinimum": 0 },
+        "components": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "explainedVariance": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 } },
+        "conditions": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["label", "runRef", "trajectory"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "runRef": { "$ref": "#/$defs/runRef" },
+              "trajectory": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } }
+            }
+          }
+        }
+      }
+    },
+
+    "analysis": {
+      "description": "<name>.analysis.json. Each section is optional; Model Lab shows a panel only when its section is present.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "kind", "runRef", "producer", "computedAt"],
+      "properties": {
+        "schemaVersion": { "const": "sim-analysis/1" },
+        "kind": { "const": "SIMULATED" },
+        "runRef": { "$ref": "#/$defs/runRef" },
+        "producer": { "$ref": "#/$defs/producer" },
+        "computedAt": { "type": "string" },
+        "psth": { "$ref": "#/$defs/psth" },
+        "latency": { "$ref": "#/$defs/latency" },
+        "cascade": { "$ref": "#/$defs/cascade" },
+        "population": { "$ref": "#/$defs/population" }
+      }
+    },
+
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "independent", "modelValue", "publishedValue", "unit", "tolerance", "verdict", "citation"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$" },
+        "description": { "type": "string", "minLength": 1 },
+        "independent": { "type": "boolean", "description": "true for FLYCNS's independent tests (19 in generation 5); false for checks the model was tuned against." },
+        "modelValue": { "anyOf": [{ "type": "number" }, { "type": "string" }, { "type": "null" }], "description": "Number, or text for a non-numeric result; null when the check is unresolved." },
+        "publishedValue": { "anyOf": [{ "type": "number" }, { "type": "string" }, { "type": "null" }], "description": "Number, or text such as a range (\"200-400 Hz\")." },
+        "unit": { "type": "string" },
+        "tolerance": { "type": "string", "minLength": 1, "description": "The pre-registered pass rule, as FLYCNS states it." },
+        "verdict": { "enum": ["pass", "fail", "unresolved"] },
+        "citation": {
+          "type": "object", "additionalProperties": false, "required": ["text"],
+          "properties": { "text": { "type": "string", "minLength": 1 }, "doi": { "type": "string", "pattern": "^10\\." }, "url": { "type": "string", "pattern": "^https://" } }
+        },
+        "runRef": { "$ref": "#/$defs/runRef" }
+      }
+    },
+    "checks": {
+      "description": "checks.json, from FLYCNS's own bench outputs (WP9). totals must equal the counts of checks[].verdict (and of the independent ones).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "source", "producer", "checks", "totals"],
+      "properties": {
+        "schemaVersion": { "const": "sim-checks/1" },
+        "source": {
+          "type": "object", "additionalProperties": false, "required": ["flycnsSha", "generation", "modelHash"],
+          "properties": {
+            "flycnsSha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+            "generation": { "type": "integer", "minimum": 1 },
+            "modelHash": { "$ref": "#/$defs/sha256" }
+          }
+        },
+        "producer": { "$ref": "#/$defs/producer" },
+        "checks": { "type": "array", "items": { "$ref": "#/$defs/check" }, "minItems": 1 },
+        "totals": {
+          "type": "object", "additionalProperties": false,
+          "required": ["scored", "pass", "fail", "unresolved", "independent"],
+          "properties": {
+            "scored": { "type": "integer", "minimum": 0 },
+            "pass": { "type": "integer", "minimum": 0 },
+            "fail": { "type": "integer", "minimum": 0 },
+            "unresolved": { "type": "integer", "minimum": 0 },
+            "independent": {
+              "type": "object", "additionalProperties": false, "required": ["scored", "pass", "fail", "unresolved"],
+              "properties": {
+                "scored": { "type": "integer", "minimum": 0 }, "pass": { "type": "integer", "minimum": 0 },
+                "fail": { "type": "integer", "minimum": 0 }, "unresolved": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "bundle": {
+      "description": "<name>.bundle.json: the manifest of one run folder. Every file is listed once with its size and sha256; roles edf, spikes-h5, spikes-bin, units and sidecar are required; analysis is optional.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "name", "kind", "createdAt", "producer", "provenance", "files"],
+      "properties": {
+        "schemaVersion": { "const": "run-bundle/1" },
+        "name": { "type": "string", "pattern": "^FLYCNS-SIM-[0-9A-F]{6}-\\d{8}-\\d{3}$" },
+        "kind": { "const": "SIMULATED" },
+        "createdAt": { "type": "string" },
+        "producer": { "$ref": "#/$defs/producer" },
+        "provenance": {
+          "type": "object", "additionalProperties": false,
+          "required": ["flycnsSha", "modelHash", "dataManifestDigest", "seed", "dtMs"],
+          "properties": {
+            "flycnsSha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+            "modelHash": { "$ref": "#/$defs/sha256" },
+            "dataManifestDigest": { "$ref": "#/$defs/sha256", "description": "As C2: FLYCNS's CRLF-normalised hash of data/MANIFEST.json." },
+            "seed": { "type": "integer", "minimum": 0 },
+            "dtMs": { "enum": [0.1, 0.05] }
+          }
+        },
+        "files": {
+          "type": "array", "minItems": 5,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["role", "path", "bytes", "sha256"],
+            "properties": {
+              "role": { "enum": ["edf", "spikes-h5", "spikes-bin", "units", "analysis", "sidecar"] },
+              "path": { "type": "string", "pattern": "^[^/\\\\]+$", "description": "File name inside the bundle folder; no directories." },
+              "bytes": { "type": "integer", "minimum": 0 },
+              "sha256": { "$ref": "#/$defs/sha256" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

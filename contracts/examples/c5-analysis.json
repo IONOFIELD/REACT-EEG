@@ -1,0 +1,163 @@
+{
+  "schemaVersion": "sim-analysis/1",
+  "kind": "SIMULATED",
+  "runRef": {
+    "bundle": "FLYCNS-SIM-1A2B3C-20260101-001",
+    "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
+    "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+    "seed": 0
+  },
+  "producer": {
+    "name": "flysim-svc/analysis",
+    "version": "0.1.0"
+  },
+  "computedAt": "2026-12-13T14:00:00Z",
+  "psth": {
+    "grouping": "neuropil",
+    "binMs": 5,
+    "tStartMs": 0,
+    "nBins": 4,
+    "baselineMs": [
+      0,
+      200
+    ],
+    "groups": [
+      {
+        "key": "GNG",
+        "nUnits": 412,
+        "rateHz": [
+          2.1,
+          2.0,
+          35.4,
+          12.2
+        ]
+      },
+      {
+        "key": "AMMC(R)",
+        "nUnits": 96,
+        "rateHz": [
+          0.4,
+          0.5,
+          61.0,
+          8.3
+        ]
+      }
+    ]
+  },
+  "latency": {
+    "grouping": "neuropil",
+    "stimulusOnMs": 200,
+    "rule": {
+      "kind": "baseline-threshold",
+      "k": 3,
+      "consecutiveBins": 2,
+      "binMs": 1,
+      "baselineMs": [
+        0,
+        200
+      ]
+    },
+    "groups": [
+      {
+        "key": "AMMC(R)",
+        "latencyMs": 2.0,
+        "peakRateHz": 61.0
+      },
+      {
+        "key": "GNG",
+        "latencyMs": 4.0,
+        "peakRateHz": 35.4
+      },
+      {
+        "key": "SAD",
+        "latencyMs": null,
+        "peakRateHz": 1.2
+      }
+    ]
+  },
+  "cascade": {
+    "stimulated": [
+      10001,
+      10002
+    ],
+    "maxHops": 2,
+    "truncated": false,
+    "nodes": [
+      {
+        "bodyId": 10001,
+        "hop": 0,
+        "firstSpikeMs": 200.4
+      },
+      {
+        "bodyId": 10002,
+        "hop": 0,
+        "firstSpikeMs": 200.9
+      },
+      {
+        "bodyId": 10010,
+        "hop": 1,
+        "firstSpikeMs": 202.6
+      },
+      {
+        "bodyId": 5813105172,
+        "hop": 2,
+        "firstSpikeMs": 205.1
+      }
+    ],
+    "edges": [
+      {
+        "pre": 10001,
+        "post": 10010,
+        "synapses": 12,
+        "sign": 1
+      },
+      {
+        "pre": 10002,
+        "post": 10010,
+        "synapses": 9,
+        "sign": 1
+      },
+      {
+        "pre": 10010,
+        "post": 5813105172,
+        "synapses": 20,
+        "sign": -1
+      }
+    ]
+  },
+  "population": {
+    "method": "pca",
+    "grouping": "neuropil",
+    "binMs": 10,
+    "components": 2,
+    "explainedVariance": [
+      0.61,
+      0.22
+    ],
+    "conditions": [
+      {
+        "label": "loom",
+        "runRef": {
+          "bundle": "FLYCNS-SIM-1A2B3C-20260101-001",
+          "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
+          "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+          "seed": 0
+        },
+        "trajectory": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.2,
+            -0.3
+          ],
+          [
+            2.5,
+            0.4
+          ]
+        ]
+      }
+    ]
+  }
+}
