@@ -81,7 +81,9 @@
             "side": { "enum": ["pre", "post"] },
             "weighting": { "enum": ["synapses", "fraction"] },
             "simRateHz": { "type": "number", "exclusiveMinimum": 0 },
-            "antiAlias": { "type": "string" }
+            "antiAlias": { "type": "string" },
+            "auPerEventPerSec": { "type": "number", "exclusiveMinimum": 0, "description": "File-wide display factor: EDF value (a.u.) = synaptic events/s × this. Optional; present in exports from flysim-svc/export 0.1.0 onward (added 13 Dec 2026)." },
+            "displayPeakAu": { "type": "number", "exclusiveMinimum": 0, "description": "The largest |sample| across all channels after scaling (200 by default)." }
           }
         },
         "sampleRateHz": { "type": "integer", "minimum": 1 },
