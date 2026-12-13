@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Runtime for services/fly-assets. Tested with pandas 3.1.2, pyarrow 26.0.1,
+# jsonschema 4.26.0, neuprint-python 0.6.4, pytest 9.2.0.
+numpy>=1.26
+pandas>=2.2
+pyarrow>=14
+jsonschema>=4.18
+neuprint-python>=0.4.25
+pytest>=8
