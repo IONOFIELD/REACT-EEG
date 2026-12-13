@@ -9,7 +9,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { parseEDFWindow, parseEDFHeader } from "../edf.js";
 import { createSimClock } from "../sim-clock.js";
 import { parseSpikesBin, manifestProblems, matchFiles, verifyBuffers, saveBundle, loadBundle, deleteBundle, bundleRecordProblems } from "./bundle.js";
-import { windowRange, unitSummaries, orderUnits, groupBreaks, superclassColor, heat, psthRowOrder, SORT_MODES } from "./logic.js";
+import { windowRange, unitSummaries, orderUnits, groupBreaks, superclassColor, heat, psthRowOrder, stimulusWindows, SORT_MODES } from "./logic.js";
 
 const C = {
   bg: "#070707", panel: "#0c0c0c", line: "#1c1c1c", text: "#d4d4d4", quiet: "#777", faint: "#444",
@@ -85,7 +85,8 @@ function useParsed(entry) {
       const summary = unitSummaries(spikes, units.length);
       const byBody = new Map(units.map((u) => [u.bodyId, u.unitIndex]));
       return { manifest: entry.manifest, sidecar, sim, units, analysis, spikes, edf, summary, byBody,
-        duration: sim.durationSec, stimOn: sim.stimulus.onMs / 1000, stimOff: sim.stimulus.offMs / 1000 };
+        duration: sim.durationSec, stimOn: sim.stimulus.onMs / 1000, stimOff: sim.stimulus.offMs / 1000,
+        windows: stimulusWindows(sim.stimulus) };
     } catch (e) {
       return { error: String(e?.message || e) };
     }
@@ -134,12 +135,15 @@ const xOf = (t, v0, v1, w) => PAD_L + ((t - v0) / (v1 - v0)) * (w - PAD_L - 8);
 const tOf = (x, v0, v1, w) => v0 + ((x - PAD_L) / (w - PAD_L - 8)) * (v1 - v0);
 
 function shadeStim(ctx, w, h, d, v0, v1) {
-  const a = Math.max(v0, d.stimOn), b = Math.min(v1, d.stimOff);
+  for (const [on, off] of d.windows) shadeOne(ctx, w, h, on, off, v0, v1);
+}
+function shadeOne(ctx, w, h, on, off, v0, v1) {
+  const a = Math.max(v0, on), b = Math.min(v1, off);
   if (b > a) { ctx.fillStyle = C.stim; ctx.fillRect(xOf(a, v0, v1, w), PAD_T, xOf(b, v0, v1, w) - xOf(a, v0, v1, w), h - PAD_T - PAD_B); }
 }
-function stimLines(ctx, d, v0, v1, w, y0, y1) {
+function stimLines(ctx, windows, v0, v1, w, y0, y1) {
   ctx.save(); ctx.strokeStyle = C.sim; ctx.setLineDash([3, 3]);
-  for (const t of [d.stimOn, d.stimOff]) if (t >= v0 && t <= v1) { const x = xOf(t, v0, v1, w); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); }
+  for (const t of windows.flat()) if (t >= v0 && t <= v1) { const x = xOf(t, v0, v1, w); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); }
   ctx.restore();
 }
 function drawCursor(ctx, w, h, t, v0, v1) {
@@ -187,9 +191,8 @@ function RasterPanel({ d, view, tSec, sortMode, selection, onSelect, onCursor })
   </div>;
 }
 
-function PsthPanel({ d, view, tSec, selection, onSelect, onCursor }) {
-  const p = d.analysis?.psth;
-  const rows = useMemo(() => psthRowOrder(p, d.analysis?.latency), [p, d]);
+function PsthPanel({ p, latency, windows, view, tSec, selection, onSelect, onCursor, relative = false }) {
+  const rows = useMemo(() => psthRowOrder(p, latency), [p, latency]);
   const [v0, v1] = view;
   const selKey = selection?.kind === "group" ? selection.key : rows[0]?.key;
   const [ref, size] = useCanvas((ctx, w, h) => {
@@ -220,31 +223,31 @@ function PsthPanel({ d, view, tSec, selection, onSelect, onCursor }) {
       ctx.stroke(); ctx.lineWidth = 1;
       ctx.fillStyle = C.quiet; ctx.textAlign = "right"; ctx.fillText(`${g.key}`, PAD_L - 6, top + 11); ctx.fillText(`${gm.toFixed(0)} Hz`, PAD_L - 6, top + 23);
     }
-    stimLines(ctx, d, v0, v1, w, PAD_T, h - PAD_B); timeAxis(ctx, w, h, v0, v1); drawCursor(ctx, w, h, tSec, v0, v1);
-  }, [p, rows, v0, v1, tSec, selKey]);
+    stimLines(ctx, windows, v0, v1, w, PAD_T, h - PAD_B); timeAxis(ctx, w, h, v0, v1);
+    if (!relative) drawCursor(ctx, w, h, tSec, v0, v1);
+  }, [p, rows, windows, v0, v1, tSec, selKey, relative]);
   if (!p) return <Empty text="This bundle has no PSTH (analysis.json missing or without a psth section)." />;
   const pick = (e) => {
     const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const heatH = Math.max(40, (size.h - PAD_T - PAD_B) * 0.68), row = Math.floor((y - PAD_T) / (heatH / rows.length));
     if (row >= 0 && row < rows.length) onSelect({ kind: "group", key: rows[row].key });
-    if (x >= PAD_L) onCursor(tOf(x, v0, v1, size.w));
+    if (x >= PAD_L && !relative) onCursor(tOf(x, v0, v1, size.w));
   };
   return <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
-    <canvas ref={ref} onClick={pick} style={{ display: "block", cursor: "crosshair" }} aria-label="PSTH heatmap" />
+    <canvas ref={ref} onClick={pick} style={{ display: "block", cursor: "crosshair" }} aria-label={relative ? "Trial-aligned PSTH heatmap" : "PSTH heatmap"} />
     <div style={{ position: "absolute", right: 12, top: 2, fontSize: 10, color: C.quiet, fontFamily: MONO }}>
       rate per {p.grouping} · {p.binMs} ms bins · colour = log(1 + Hz), max {Math.max(...rows.flatMap((x) => x.rateHz)).toFixed(0)} Hz
     </div>
   </div>;
 }
 
-function LatencyPanel({ d, selection, onSelect }) {
-  const lat = d.analysis?.latency;
+function LatencyPanel({ lat, relative = false, selection, onSelect }) {
   if (!lat) return <Empty text="This bundle has no latency section." />;
   const maxL = Math.max(1, ...lat.groups.map((g) => g.latencyMs ?? 0));
   const r = lat.rule;
   return <div style={{ flex: 1, overflow: "auto", padding: "10px 16px", fontFamily: MONO, fontSize: 11 }}>
     <div style={{ color: C.quiet, marginBottom: 8 }}>
-      First response after stimulus onset ({(lat.stimulusOnMs).toFixed(0)} ms): rate &gt; baseline mean + {r.k}·SD for {r.consecutiveBins} × {r.binMs} ms bins; baseline {r.baselineMs[0]}–{r.baselineMs[1]} ms.
+      First response after {relative ? "each trial onset (pooled over trials)" : `stimulus onset (${lat.stimulusOnMs.toFixed(0)} ms)`}: rate &gt; baseline mean + {r.k}·SD for {r.consecutiveBins} × {r.binMs} ms bins; baseline {r.baselineMs[0]}–{r.baselineMs[1]} ms.
     </div>
     {lat.groups.map((g) => {
       const sel = selection?.kind === "group" && selection.key === g.key;
@@ -258,6 +261,24 @@ function LatencyPanel({ d, selection, onSelect }) {
         <span style={{ color: C.quiet, textAlign: "right" }}>{g.peakRateHz.toFixed(0)} Hz pk</span>
       </div>;
     })}
+  </div>;
+}
+
+function TrialsPanel({ d, selection, onSelect }) {
+  const tr = d.analysis?.trials;
+  if (!tr) return <Empty text="This run has a single stimulus window; trial alignment needs 2 or more trials." />;
+  const view = [-tr.preMs / 1000, tr.postMs / 1000];
+  const width = (d.windows[0][1] - d.windows[0][0]);              // first trial's stimulus length, onset-relative
+  return <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+    <div style={{ fontSize: 10, color: C.quiet, padding: "6px 16px", fontFamily: MONO }}>
+      {tr.nTrials} trials pooled · window {(-tr.preMs).toFixed(0)} to +{tr.postMs.toFixed(0)} ms around each onset · time 0 = onset
+    </div>
+    <div style={{ flex: 3, display: "flex", minHeight: 0, position: "relative" }}>
+      <PsthPanel p={tr.psth} latency={tr.latency} windows={[[0, width]]} view={view} tSec={0} selection={selection} onSelect={onSelect} onCursor={() => {}} relative />
+    </div>
+    <div style={{ flex: 2, display: "flex", minHeight: 0, borderTop: `1px solid ${C.line}` }}>
+      <LatencyPanel lat={tr.latency} relative selection={selection} onSelect={onSelect} />
+    </div>
   </div>;
 }
 
@@ -353,12 +374,13 @@ function Timeline({ d, tSec, view, playing, rate, onCursor, onTogglePlay, onRate
   const [ref, size] = useCanvas((ctx, w, h) => {
     const x = (t) => 8 + (t / d.duration) * (w - 16);
     ctx.fillStyle = "#0f0f0f"; ctx.fillRect(8, 8, w - 16, h - 16);
-    ctx.fillStyle = "rgba(245,158,11,0.25)"; ctx.fillRect(x(d.stimOn), 8, x(d.stimOff) - x(d.stimOn), h - 16);
+    ctx.fillStyle = "rgba(245,158,11,0.25)";
+    for (const [on, off] of d.windows) ctx.fillRect(x(on), 8, Math.max(1, x(off) - x(on)), h - 16);
     ctx.strokeStyle = C.accent; ctx.strokeRect(x(view[0]), 9, x(view[1]) - x(view[0]), h - 18);
     ctx.strokeStyle = C.cursor; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(tSec), 4); ctx.lineTo(x(tSec), h - 4); ctx.stroke(); ctx.lineWidth = 1;
   }, [d, tSec, view]);
-  const presets = [["Full run", [0, d.duration]], ["Stimulus", [Math.max(0, d.stimOn - 0.05), Math.min(d.duration, d.stimOff + 0.05)]],
-    ["Onset ±50 ms", [Math.max(0, d.stimOn - 0.05), Math.min(d.duration, d.stimOn + 0.05)]], ["Cursor ±50 ms", [Math.max(0, tSec - 0.05), Math.min(d.duration, tSec + 0.05)]]];
+  const presets = [["Full run", [0, d.duration]], ["Stimulus", [Math.max(0, d.stimOn - 0.05), Math.min(d.duration, d.windows[d.windows.length - 1][1] + 0.05)]],
+    ["Onset ±50 ms", [Math.max(0, d.stimOn - 0.05), Math.min(d.duration, d.stimOn + 0.05)]], ["Cursor ±50", [Math.max(0, tSec - 0.05), Math.min(d.duration, tSec + 0.05)]]];
   return <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px", borderTop: `1px solid ${C.line}`, fontFamily: MONO, fontSize: 10, color: C.quiet, flexShrink: 0 }}>
     <button onClick={onTogglePlay} style={btn} aria-label={playing ? "Pause" : "Play"}>{playing ? "❚❚" : "▶"}</button>
     <select value={rate} onChange={(e) => onRate(Number(e.target.value))} style={sel} aria-label="Playback rate">{[0.01, 0.05, 0.1, 0.25, 1].map((r) => <option key={r} value={r}>{r}×</option>)}</select>
@@ -366,9 +388,24 @@ function Timeline({ d, tSec, view, playing, rate, onCursor, onTogglePlay, onRate
     <div style={{ position: "relative", flex: 1, height: 32 }}>
       <canvas ref={ref} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onCursor(Math.max(0, Math.min(d.duration, ((e.clientX - r.left - 8) / (size.w - 16)) * d.duration))); }} style={{ display: "block", cursor: "pointer" }} aria-label="Run timeline" />
     </div>
+    {d.windows.length > 1 && <TrialStepper d={d} tSec={tSec} onCursor={onCursor} onView={onView} />}
     <span>view</span>
     {presets.map(([label, v]) => <button key={label} onClick={() => onView(v)} style={btn}>{label}</button>)}
   </div>;
+}
+function TrialStepper({ d, tSec, onCursor, onView }) {
+  const n = d.windows.length;
+  const cur = Math.max(0, d.windows.findIndex(([on, off], i) => tSec < (d.windows[i + 1]?.[0] ?? Infinity)));
+  const go = (k) => {
+    const i = Math.max(0, Math.min(n - 1, k)), [on] = d.windows[i];
+    const span = Math.min(...d.windows.slice(1).map(([o], j) => o - d.windows[j][0]));
+    onCursor(on); onView([Math.max(0, on - span * 0.3), Math.min(d.duration, on + span * 0.7)]);
+  };
+  return <span style={{ display: "flex", alignItems: "center", gap: 4 }} aria-label="Trial stepper">
+    <button style={btn} onClick={() => go(cur - 1)} aria-label="Previous trial">◀</button>
+    <span style={{ minWidth: 64, textAlign: "center" }}>trial {cur + 1}/{n}</span>
+    <button style={btn} onClick={() => go(cur + 1)} aria-label="Next trial">▶</button>
+  </span>;
 }
 const btn = { background: "#111", border: `1px solid #222`, color: "#7ec8d9", fontSize: 10, padding: "3px 8px", cursor: "pointer", fontFamily: MONO };
 const sel = { background: "#111", border: "1px solid #222", color: "#7ec8d9", fontSize: 10, padding: "2px 4px", fontFamily: MONO };
@@ -393,7 +430,7 @@ function AttachView({ record, report, onFiles }) {
 }
 
 // ── shell ────────────────────────────────────────────────────────────────────────────────────
-const TABS = [["raster", "Raster"], ["psth", "PSTH"], ["latency", "Latency"], ["cascade", "Cascade"], ["electrodes", "Electrodes"]];
+const TABS = [["raster", "Raster"], ["psth", "PSTH"], ["latency", "Latency"], ["trials", "Trials"], ["cascade", "Cascade"], ["electrodes", "Electrodes"]];
 
 export default function ModelLab({ record, onOpenEegView }) {
   const bundle = useRunBundle(record);
@@ -430,7 +467,7 @@ export default function ModelLab({ record, onOpenEegView }) {
   </div>;
 
   const sim = d.sim, m = d.manifest;
-  const tabs = TABS.filter(([k]) => k !== "cascade" || d.analysis?.cascade);
+  const tabs = TABS.filter(([k]) => (k !== "cascade" || d.analysis?.cascade) && (k !== "trials" || d.analysis?.trials));
   return <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, background: C.bg, color: C.text, fontFamily: MONO }} data-model-lab>
     <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
       {/* left rail: the run */}
@@ -439,7 +476,8 @@ export default function ModelLab({ record, onOpenEegView }) {
         <div style={{ color: C.text, wordBreak: "break-all", marginBottom: 8 }}>{m.name}</div>
         <dl style={dl}>
           <Row k="protocol" v={sim.protocol} /><Row k="stimulus" v={`${(sim.stimulus.types || []).join(", ") || `${(sim.stimulus.bodyIds || []).length} cells`} @ ${sim.stimulus.rateHz} Hz`} />
-          <Row k="window" v={`${sim.stimulus.onMs}–${sim.stimulus.offMs} ms`} /><Row k="silenced" v={sim.silence ? [...(sim.silence.types || []), ...(sim.silence.bodyIds || [])].join(", ") || "—" : "—"} />
+          <Row k="window" v={d.windows.length > 1 ? `${d.windows.length} trials, first ${sim.stimulus.onMs}–${sim.stimulus.offMs} ms` : `${sim.stimulus.onMs}–${sim.stimulus.offMs} ms`} />
+          {sim.stimulus.schedule && <Row k="schedule" v={sim.stimulus.schedule.source} />}<Row k="silenced" v={sim.silence ? [...(sim.silence.types || []), ...(sim.silence.bodyIds || [])].join(", ") || "—" : "—"} />
           <Row k="duration" v={`${d.duration} s`} /><Row k="seed · dt" v={`${sim.seed} · ${sim.dtMs} ms`} />
           <Row k="units" v={`${d.units.length.toLocaleString()} recorded (${sim.recordedUnits?.mode})`} /><Row k="spikes" v={d.spikes.count.toLocaleString()} />
           <Row k="FLYCNS" v={short(sim.flycnsSha, 7)} /><Row k="model" v={short(sim.modelHash, 10)} /><Row k="dataset" v={sim.dataset} />
@@ -466,8 +504,13 @@ export default function ModelLab({ record, onOpenEegView }) {
         </div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, position: "relative" }}>
           {tab === "raster" && <RasterPanel d={d} view={view} tSec={tSec} sortMode={sortMode} selection={selection} onSelect={setSelection} onCursor={setCursor} />}
-          {tab === "psth" && <PsthPanel d={d} view={view} tSec={tSec} selection={selection} onSelect={setSelection} onCursor={setCursor} />}
-          {tab === "latency" && <LatencyPanel d={d} selection={selection} onSelect={setSelection} />}
+          {tab === "psth" && (d.analysis?.psth
+            ? <PsthPanel p={d.analysis.psth} latency={d.analysis.latency} windows={d.windows} view={view} tSec={tSec} selection={selection} onSelect={setSelection} onCursor={setCursor} />
+            : <Empty text="This bundle has no PSTH (analysis.json missing or without a psth section)." />)}
+          {tab === "latency" && (d.analysis?.latency
+            ? <LatencyPanel lat={d.analysis.latency} selection={selection} onSelect={setSelection} />
+            : <Empty text="This bundle has no latency section." />)}
+          {tab === "trials" && <TrialsPanel d={d} selection={selection} onSelect={setSelection} />}
           {tab === "cascade" && <CascadePanel d={d} selection={selection} onSelect={setSelection} />}
           {tab === "electrodes" && <ElectrodesPanel d={d} view={view} tSec={tSec} onCursor={setCursor} />}
         </div>

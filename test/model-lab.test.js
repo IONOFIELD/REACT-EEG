@@ -7,7 +7,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { parseSpikesBin, sha256Hex, manifestProblems, matchFiles, verifyBuffers, bundleRecordProblems, SPK_HEADER_BYTES } from "../src/model-lab/bundle.js";
-import { lowerBound, windowRange, orderUnits, groupBreaks, psthRowOrder, superclassColor, heat } from "../src/model-lab/logic.js";
+import { lowerBound, windowRange, orderUnits, groupBreaks, psthRowOrder, superclassColor, heat, stimulusWindows } from "../src/model-lab/logic.js";
 import { createSimClock } from "../src/sim-clock.js";
 
 const MANIFEST = JSON.parse(readFileSync(new URL("../contracts/examples/c5-bundle.json", import.meta.url), "utf8"));
@@ -115,6 +115,16 @@ describe("PSTH rows and colours", () => {
     expect(superclassColor("made_up")).toBe("#9CA3AF");
     expect(heat(0)).toBe("rgb(13,8,135)");
     expect(heat(1)).toBe("rgb(240,249,33)");
+  });
+});
+
+describe("stimulus windows", () => {
+  it("a single window when there are no trials", () => {
+    expect(stimulusWindows({ onMs: 200, offMs: 700 })).toEqual([[0.2, 0.7]]);
+  });
+  it("every trial when the sidecar lists them", () => {
+    const loom = JSON.parse(readFileSync(new URL("../contracts/examples/c1-job-request-loom.json", import.meta.url), "utf8"));
+    expect(stimulusWindows(loom.stimulus)).toEqual([[0.3, 0.36], [0.96, 1.02], [1.62, 1.68]]);
   });
 });
 

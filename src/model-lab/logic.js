@@ -104,3 +104,9 @@ export function psthRowOrder(psth, latency) {
     return peak(b) - peak(a);
   });
 }
+
+/** Every stimulus window in seconds, [[on, off], ...]: C1/C2 stimulus.trials, or the single onMs/offMs. */
+export function stimulusWindows(stimulus) {
+  const list = stimulus?.trials?.length ? stimulus.trials : [{ onMs: stimulus.onMs, offMs: stimulus.offMs }];
+  return list.map((t) => [t.onMs / 1000, t.offMs / 1000]);
+}
