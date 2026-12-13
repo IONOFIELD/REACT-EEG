@@ -5,19 +5,21 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
-# FLYCNS reads NEUPRINT_TOKEN. neuprint-python reads NEUPRINT_APPLICATION_CREDENTIALS.
-# Checked in that order. A token file (FLYCNS's ~/.neuprint_token) is intentionally
-# not read: INTERFACES.md allows the environment or the OS keychain only.
+# One lookup for every tool in this project, in the same order as FLYCNS flycns/windows.py
+# (lookup_token): NEUPRINT_TOKEN, NEUPRINT_APPLICATION_CREDENTIALS, the OS keychain, then the
+# token file FLYCNS setup saved before it moved to the keychain. A token stored once by any of
+# them is found by all of them. This module only reads; it never writes a token anywhere.
 ENV_VARS = ("NEUPRINT_TOKEN", "NEUPRINT_APPLICATION_CREDENTIALS")
 KEYCHAIN_SERVICE = "neuprint.janelia.org"
 KEYCHAIN_USERNAME = "token"
+TOKEN_FILE = Path.home() / ".neuprint_token"
 
 TOKEN_HELP = (
-    "No neuPrint token. Set NEUPRINT_TOKEN or NEUPRINT_APPLICATION_CREDENTIALS, "
-    f"or store it in the OS keychain as service {KEYCHAIN_SERVICE!r}, "
-    f"username {KEYCHAIN_USERNAME!r} (Python keyring). "
-    "fly-assets does not read or write a token file."
+    "No neuPrint token. Run FLYCNS setup.cmd once (it stores the token in the OS keychain), "
+    "or set NEUPRINT_TOKEN. Also checked: NEUPRINT_APPLICATION_CREDENTIALS, the keychain entry "
+    f"{KEYCHAIN_SERVICE!r} / {KEYCHAIN_USERNAME!r}, and {TOKEN_FILE.name} in your home folder."
 )
 
 
@@ -40,8 +42,27 @@ def _keychain_token() -> str | None:
     return text or None
 
 
+def _file_token(path: Path | None = None) -> str | None:
+    """The token file FLYCNS setup wrote. Decoded as FLYCNS does: UTF-8, UTF-8 with BOM, or the
+    UTF-16 that PowerShell 5 `echo token > file` writes. Read only; a missing file is None."""
+    path = Path(path or TOKEN_FILE)
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    order = ("utf-16", "utf-8-sig") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "utf-16")
+    for enc in order:
+        try:
+            text = "".join(raw.decode(enc).split())
+        except UnicodeDecodeError:
+            continue
+        return text or None
+    return None
+
+
 def resolve_token() -> tuple[str | None, str | None]:
-    """Return ``(token, source)``. ``source`` names the env var or ``keyring``; never the secret."""
+    """Return ``(token, source)``. ``source`` names where it came from; never the secret.
+    Order matches FLYCNS: environment, keychain, then the token file."""
     for name in ENV_VARS:
         value = os.environ.get(name, "").strip()
         if value:
@@ -49,6 +70,9 @@ def resolve_token() -> tuple[str | None, str | None]:
     cached = _keychain_token()
     if cached:
         return cached, f"keyring:{KEYCHAIN_SERVICE}"
+    filed = _file_token()
+    if filed:
+        return filed, f"file:~/{TOKEN_FILE.name}"
     return None, None
 
 

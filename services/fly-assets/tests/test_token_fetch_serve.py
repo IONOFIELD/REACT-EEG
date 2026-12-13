@@ -7,6 +7,7 @@ import sys
 import types
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -25,10 +26,14 @@ TOKEN = "unit-test-token-do-not-leak"
 SERVE = "serve-test-token"
 
 
-def _clear_env(monkeypatch):
+def _clear_env(monkeypatch, tmp_path=None):
     monkeypatch.delenv("NEUPRINT_TOKEN", raising=False)
     monkeypatch.delenv("NEUPRINT_APPLICATION_CREDENTIALS", raising=False)
     monkeypatch.setattr("fly_assets.token._keychain_token", lambda: None)
+    # never the developer's real ~/.neuprint_token: a file in a folder that is always empty
+    import tempfile
+    empty = Path(tempfile.mkdtemp(prefix="no-token-")) / ".neuprint_token"
+    monkeypatch.setattr("fly_assets.token.TOKEN_FILE", empty)
 
 
 def test_missing_token_writes_nothing(tmp_path, monkeypatch):
@@ -315,3 +320,56 @@ class _Response:
 
     def read(self):
         return self._body
+
+
+
+# ── the token file FLYCNS setup used to write: same lookup order as FLYCNS, read only ─────────────
+FILE_TOKEN = "file-token-0123456789abcdefghijklmnopqrstuvwxyz"
+
+
+@pytest.mark.parametrize("encode", [
+    lambda t: t.encode("utf-8") + b"\n",
+    lambda t: b"\xef\xbb\xbf" + t.encode("utf-8") + b"\r\n",          # UTF-8 with BOM
+    lambda t: (t + "\r\n").encode("utf-16"),                           # PowerShell 5 `echo > file`
+], ids=["utf8", "utf8-bom", "utf16-powershell"])
+def test_token_file_is_found_like_flycns_finds_it(tmp_path, monkeypatch, encode):
+    _clear_env(monkeypatch)
+    f = tmp_path / ".neuprint_token"
+    f.write_bytes(encode(FILE_TOKEN))
+    monkeypatch.setattr("fly_assets.token.TOKEN_FILE", f)
+    before = (f.read_bytes(), f.stat().st_mtime_ns)
+    token, source = resolve_token()
+    assert token == FILE_TOKEN and source == "file:~/.neuprint_token"
+    assert (f.read_bytes(), f.stat().st_mtime_ns) == before          # read only
+
+
+def test_keychain_beats_file_and_env_beats_both(tmp_path, monkeypatch):
+    _clear_env(monkeypatch)
+    f = tmp_path / ".neuprint_token"
+    f.write_text(FILE_TOKEN, encoding="utf-8")
+    monkeypatch.setattr("fly_assets.token.TOKEN_FILE", f)
+    monkeypatch.setattr("fly_assets.token._keychain_token", lambda: "from-keychain")
+    assert resolve_token() == ("from-keychain", "keyring:neuprint.janelia.org")
+    monkeypatch.setenv("NEUPRINT_TOKEN", TOKEN)
+    assert resolve_token() == (TOKEN, "NEUPRINT_TOKEN")
+
+
+def test_token_status_names_the_file_not_the_value(tmp_path, monkeypatch, capsys):
+    _clear_env(monkeypatch)
+    f = tmp_path / ".neuprint_token"
+    f.write_text(FILE_TOKEN, encoding="utf-8")
+    monkeypatch.setattr("fly_assets.token.TOKEN_FILE", f)
+    assert main(["token-status"]) == 0
+    out = capsys.readouterr()
+    assert FILE_TOKEN not in out.out + out.err
+    assert ".neuprint_token" in out.out + out.err
+
+
+def test_empty_or_missing_file_is_no_token(tmp_path, monkeypatch):
+    _clear_env(monkeypatch)
+    f = tmp_path / ".neuprint_token"
+    f.write_bytes(b"  \r\n")
+    monkeypatch.setattr("fly_assets.token.TOKEN_FILE", f)
+    assert resolve_token() == (None, None)
+    with pytest.raises(TokenError, match="setup.cmd"):
+        pull_neurons(tmp_path / "cache")

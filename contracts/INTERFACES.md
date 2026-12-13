@@ -34,18 +34,13 @@ Process model: Tauri starts each sidecar on demand; it binds `127.0.0.1:<random 
 `{"port":…,"token":…}` to stdout. Every request carries `Authorization: Bearer <token>`. Only WP3 makes
 outbound calls (neuPrint, GCS), and only when the user starts them.
 
-neuPrint token: read from `NEUPRINT_TOKEN`, then `NEUPRINT_APPLICATION_CREDENTIALS`, then the OS keychain
-(service `neuprint.janelia.org`, user `token`), the order fly-assets uses. It is never written to disk by
-any REACT-EEG service.
-
-**Known conflict, FLYCNS side (flagged, not changed here):** FLYCNS `flycns/windows.py` reads
-`NEUPRINT_TOKEN`, then falls back to a plain-text `~/.neuprint_token`. `scripts/setup.py` writes that file
-(`save_token`, mode 0600 / user-only ACL). `fit/roi_membership.py`, `scripts/fetch_*.py` and
-`viz/cascade_3d.py` read it. That breaks the env/keychain-only rule for any run that reaches FLYCNS's fetch
-scripts. `windows.py` is not in `registry.MODEL_FILES`, so changing it would not force a refreeze, but it
-is FLYCNS's code and the change belongs in a FLYCNS PR (proposed: keychain before the file, and stop
-writing the file). Until then, WP1/WP3 must pass the token in `NEUPRINT_TOKEN` and never call
-`flycns.windows.save_token`.
+neuPrint token: every tool looks in the same places, in the same order, so the user stores it once:
+`NEUPRINT_TOKEN`, then `NEUPRINT_APPLICATION_CREDENTIALS`, then the OS keychain (service
+`neuprint.janelia.org`, user `token`; FLYCNS `setup.cmd` saves it there), then the older
+`~/.neuprint_token` file that earlier FLYCNS setups wrote. This is FLYCNS `flycns/windows.py lookup_token`'s
+order (FLYCNS PR #28), and fly-assets `fly_assets/token.py` matches it. Every lookup is read only: no
+REACT-EEG service writes, copies or logs the token, and a tool that finds no token says where it looked
+instead of asking the user to paste it again.
 
 ## C1 sim jobs — `schemas/c1-sim.schema.json` (`sim-job/1`)
 
