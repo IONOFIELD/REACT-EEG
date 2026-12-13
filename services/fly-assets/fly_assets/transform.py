@@ -2,16 +2,13 @@
 # Copyright (C) 2026 Jayson Leach
 """MaleCNS voxels (8 nm) to the C3 scene frame, in micrometres.
 
-``scene = axes(voxel * 0.008) - offset``. ``offset`` is in scene micrometres
-(the frame ``somata.bin`` stores), so a client inverts with
-``voxel = inverse_axes(scene + offset) / 0.008``. The contract's parenthetical
-``(p_vox * scale - offset)`` does not say which frame ``offset`` lives in;
-subtracting a scene-frame offset after the permutation is the reading that
-matches a manifest whose ``xyz`` values are already in scene micrometres.
+``scene_um = axes(voxel * 0.008) - offset``. ``contracts/INTERFACES.md`` defines
+``offset`` as scene micrometres, subtracted after the axis permutation: scale
+the 8 nm voxels to µm, then permute and flip, then subtract. A client inverts
+with ``voxel = inverse_axes(scene_um + offset) / 0.008``.
 
-``+x-z+y`` is the worked example in ``contracts/examples/c3-manifest.json``
-and puts the volume into a Y-up frame. ``cascade_3d.py`` plots raw voxels and
-does not apply this transform.
+``+x-z+y`` means scene x = +source x, scene y = −source z, scene z = +source y.
+``cascade_3d.py`` plots raw voxels and does not apply this transform.
 """
 
 from __future__ import annotations

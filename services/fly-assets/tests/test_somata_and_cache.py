@@ -31,9 +31,11 @@ def neuron_frame():
             {
                 "bodyId": 10,
                 "roiInfo": json.dumps({"GNG": {"pre": 1, "post": 2}, "SAD": {"pre": 0, "post": 0}}),
-                "x": 0.0,
-                "y": 0.0,
-                "z": 0.0,
+                # Nonzero on every axis so the manifest check point exercises
+                # scale (×0.008), axis order (+x, −z, +y) and the sign flip.
+                "x": 5000.0,
+                "y": 2500.0,
+                "z": 10000.0,
                 "superclass": "sensory",
             },
             {
@@ -54,6 +56,13 @@ def neuron_frame():
             },
         ]
     )
+
+
+def test_contract_worked_point():
+    # INTERFACES.md: (50000, 30000, 20000) vox → (400, 240, 160) µm
+    # → +x−z+y → (400, −160, 240) → minus (300, 200, 150) → (100, −360, 90).
+    got = voxels_to_scene([50000, 30000, 20000], [300, 200, 150], "+x-z+y")
+    assert got.tolist() == [100, -360, 90]
 
 
 def test_scene_frame_inverts_and_centres():
@@ -130,8 +139,10 @@ def test_transform_check_matches_formula(tmp_path):
     build_cache(tmp_path, neuron_frame(), ["GNG", "SAD"], built_at="2026-12-10T00:00:00Z")
     manifest = json.loads((tmp_path / C3_MANIFEST).read_text(encoding="utf-8"))
     check = manifest["transform"]["check"]
-    # Lowest bodyId with a finite soma in neuron_frame is 10, at voxel (0, 0, 0).
-    assert check["voxel"] == [0.0, 0.0, 0.0]
+    # Lowest bodyId with a finite soma is 10, at (5000, 2500, 10000).
+    # scene = axes(voxel * 0.008) - bbox centre = (20, -40, 10).
+    assert check["voxel"] == [5000.0, 2500.0, 10000.0]
+    assert check["sceneUm"] == [20.0, -40.0, 10.0]
     got = voxels_to_scene(
         np.asarray([check["voxel"]], dtype=np.float64),
         manifest["transform"]["offset"],
