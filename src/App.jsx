@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Jayson Leach
-import { useState, useEffect, useRef, useCallback, useMemo, useReducer, createContext, useContext } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, useReducer, createContext, useContext, lazy, Suspense } from "react";
 import JSZip from "jszip";
 import { APP_VERSION, PIPELINE_VERSION, SCHEMA_VERSION } from "./version.js";
 import { buildAnnotationSidecar } from "./sidecar.js";
@@ -49,6 +49,8 @@ import { channelQuality } from "./live-metrics.js";
 import { buildEDFFile, parseEDFHeader, parseEDFWindow } from "./edf.js";
 // FastICA artifact removal (extracted for unit-testing; seeded PRNG → reproducible output).
 import { trainICA, applyTrainedICA } from "./ica.js";
+// Model Lab (FLYCNS runs) is code-split: the EEG app does not load it until a SIM record opens.
+const ModelLab = lazy(() => import("./model-lab/ModelLab.jsx"));
 
 // Display formatter for age under HIPAA Safe Harbor: ages ≥ 90 render as "90+" (capAge
 // stores 90 as the aggregate sentinel). Applied at display time too, so any record stored
@@ -8410,6 +8412,10 @@ function ReviewTab({ record, onClearReview, notesShownFilesRef, openTabs, setOpe
     collections, openReview: onSelectRecord, ensureEdfLoaded, loadWindow } = useAppStore();
   const filename = record?.filename || "";
   const edfData = edfFileStore?.[filename] || null;
+  // SIM records open in Model Lab; "Open traces in EEG Review" flips this for the current file only.
+  const [simEegView, setSimEegView] = useState(false);
+  useEffect(() => { setSimEegView(false); }, [filename]);
+  const simLab = isSimRecord(record) && !simEegView;
   // Lazy-load the open recording's EDF the moment a record is selected (files aren't parsed at
   // startup anymore). edfData flips from null → parsed when it arrives, re-rendering the viewer.
   useEffect(() => { if (filename && !edfData) ensureEdfLoaded?.(filename); }, [filename, edfData, ensureEdfLoaded]);
@@ -8722,7 +8728,10 @@ function ReviewTab({ record, onClearReview, notesShownFilesRef, openTabs, setOpe
     <div style={{display:"flex",flexDirection:"column",flex:1,overflow:"hidden"}}>
       {isSimRecord(record) && (
         <div role="note" data-sim-banner style={{flexShrink:0,padding:"6px 16px",background:"#2a1d05",borderBottom:"1px solid #F59E0B55",
-          color:"#F59E0B",fontSize:11,fontWeight:700,letterSpacing:"0.03em",fontFamily:"'IBM Plex Mono', monospace"}}>{SIM_NOTICE}</div>
+          color:"#F59E0B",fontSize:11,fontWeight:700,letterSpacing:"0.03em",fontFamily:"'IBM Plex Mono', monospace",display:"flex",alignItems:"center",gap:12}}>
+          <span style={{flex:1}}>{SIM_NOTICE}</span>
+          {simEegView && <button onClick={()=>setSimEegView(false)} style={{background:"#111",border:"1px solid #F59E0B55",color:"#F59E0B",fontSize:10,padding:"2px 8px",cursor:"pointer",fontFamily:"'IBM Plex Mono', monospace"}}>Back to Model Lab</button>}
+        </div>
       )}
       {/* Multi-file tabs — always visible */}
       {openTabs.length >= 1 && (
@@ -8791,7 +8800,12 @@ function ReviewTab({ record, onClearReview, notesShownFilesRef, openTabs, setOpe
         </div>
       )}
 
-      {record && (<>
+      {record && simLab && (
+        <Suspense fallback={<div style={{flex:1,padding:24,color:"#777",fontFamily:"'IBM Plex Mono', monospace"}}>Loading Model Lab…</div>}>
+          <ModelLab record={record} onOpenEegView={()=>setSimEegView(true)}/>
+        </Suspense>
+      )}
+      {record && !simLab && (<>
       {!toolbarCollapsed ? (<>
       {/* File info bar */}
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"6px 16px",borderBottom:"1px solid #1a1a1a",background:"#0a0a0a",fontSize:10,color:"#555"}}>
