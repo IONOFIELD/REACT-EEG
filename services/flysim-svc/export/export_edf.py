@@ -15,6 +15,7 @@ What survives where, and why it matters:
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -36,6 +37,12 @@ CONNECTOME_LICENSE = ("MaleCNS v1.0 CC-BY 4.0 (https://creativecommons.org/licen
                       "Cell 189:5504")
 NOTICE = ("SIMULATED. Model output from a connectome-constrained LIF network (FLYCNS), not a recording. "
           "Channels are a per-neuropil proxy ({model}), not a biophysical LFP. Not for clinical use.")
+
+# REACT's viewer draws at a fixed µV-style gain (src/App.jsx: 73.5 / sensitivity, slider 1–30), so raw
+# synaptic-event rates (often tens of thousands per second) can't be shown. One file-wide factor maps the
+# largest |sample| across all channels to DISPLAY_PEAK_AU. Relative amplitudes between channels are kept;
+# the factor is in the sidecar (signalParams.auPerEventPerSec) so events/s = a.u. / factor.
+DISPLAY_PEAK_AU = 200.0
 
 C2_SCHEMA = Path(__file__).resolve().parents[3] / "contracts" / "schemas" / "c2-sim-sidecar.schema.json"
 
@@ -244,6 +251,14 @@ def validate_sidecar(sidecar: dict) -> None:
         raise ValueError("sidecar fails C2: " + "; ".join(f"{list(e.path)}: {e.message}" for e in errors))
 
 
+def scale_for_display(traces: RoiTraces, peak_au: float = DISPLAY_PEAK_AU) -> RoiTraces:
+    """Return a copy with one file-wide factor applied (6 significant digits), recorded in params."""
+    peak = float(np.max(np.abs(traces.data))) if traces.data.size else 0.0
+    k = float(f"{peak_au / peak:.6g}") if peak > 0 else 1.0
+    params = dict(traces.params, auPerEventPerSec=k, displayPeakAu=float(peak_au))
+    return dataclasses.replace(traces, data=traces.data * k, params=params)
+
+
 # ── one call ─────────────────────────────────────────────────────────────────────────────────────
 
 def export_sim_dataset(out_dir, *, traces: RoiTraces, spike_unit, spike_t_s, units, sim: dict,
@@ -256,6 +271,7 @@ def export_sim_dataset(out_dir, *, traces: RoiTraces, spike_unit, spike_t_s, uni
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    traces = scale_for_display(traces)
     now = datetime.now(timezone.utc)
     start = start or datetime(now.year, 1, 1)                 # Safe Harbor style: year only
     run_key = {k: sim[k] for k in ("flycnsSha", "modelHash", "dataManifestDigest", "seed", "dtMs",

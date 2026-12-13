@@ -19,8 +19,8 @@ import pandas as pd
 import pyedflib
 import pytest
 
-from export.export_edf import (edf_labels, export_sim_dataset, physical_range, sim_filename,
-                               stimulus_annotations, validate_sidecar)
+from export.export_edf import (DISPLAY_PEAK_AU, edf_labels, export_sim_dataset, physical_range, scale_for_display,
+                               sim_filename, stimulus_annotations, validate_sidecar)
 from export.roi_proxy import roi_rate_alpha
 from export.tests.toy_graph import BODY_IDS, NEURONS, ROI_SYNAPSES, toy_spikes
 
@@ -46,7 +46,8 @@ def exported(tmp_path_factory):
     paths = export_sim_dataset(out, traces=traces, spike_unit=u, spike_t_s=t, units=units, sim=SIM,
                                react_versions=REACT_VERSIONS, start=datetime(2026, 1, 1),
                                exported_at="2026-12-09T00:00:00.000Z")
-    return traces, paths, (u, t)
+    # the files hold the display-scaled traces; compare against those
+    return scale_for_display(traces), paths, (u, t)
 
 
 def lsb(lo, hi):
@@ -128,6 +129,23 @@ def test_license_matches_the_contract_example(exported):
     contract = json.loads((REACT_ROOT / "contracts" / "examples" / "c2-sim-sidecar.json").read_text())
     assert got == contract["simulation"]["licenses"]["connectome"]
     assert "verify" not in got and "by/4.0" in got
+
+
+def test_display_scale_is_file_wide_and_recorded():
+    u, t = toy_spikes()
+    raw = roi_rate_alpha(u, t, BODY_IDS, ROI_SYNAPSES, DURATION)
+    sc = scale_for_display(raw)
+    k = sc.params["auPerEventPerSec"]
+    assert abs(np.abs(sc.data).max() - DISPLAY_PEAK_AU) < DISPLAY_PEAK_AU * 1e-5      # largest sample -> 200
+    np.testing.assert_allclose(sc.data, raw.data * k)                                  # one factor, all channels
+    assert sc.params["displayPeakAu"] == DISPLAY_PEAK_AU and raw.params.get("auPerEventPerSec") is None
+    assert float(f"{k:.6g}") == k                                                       # stored at 6 significant digits
+
+
+def test_sidecar_records_the_display_scale(exported):
+    sc, p, _ = exported
+    sp = json.loads(Path(p["sidecar"]).read_text())["simulation"]["signalParams"]
+    assert sp["auPerEventPerSec"] == sc.params["auPerEventPerSec"] and sp["displayPeakAu"] == DISPLAY_PEAK_AU
 
 
 def test_sidecar_annotations_parse_like_react(exported):
