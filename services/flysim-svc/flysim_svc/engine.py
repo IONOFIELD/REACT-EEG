@@ -423,13 +423,23 @@ def run_simulation(neurons: pd.DataFrame, edges: pd.DataFrame, request: dict, *,
     elif request["protocol"] == "loom" and not stimulus_in:
         from flycns.protocols import GAIN_SIGMA_DEFAULT, PEAK_HZ_DEFAULT, loom_protocol
         n_trials, leftover = loom_schedule(duration_ms)
-        loom_protocol(model, n_trials=n_trials, burst_ms=LOOM_BURST_MS, gap_ms=LOOM_GAP_MS,
-                      seed=int(request["seed"]))
+        # Onsets come back from loom_protocol itself: [(onset_ms, gain), ...]. offMs is that
+        # onset plus the burst we asked it to run. Gains are not on the trial object.
+        returned = loom_protocol(model, n_trials=n_trials, burst_ms=LOOM_BURST_MS, gap_ms=LOOM_GAP_MS,
+                                 seed=int(request["seed"]))
         if leftover > 1e-9:
             model.run(leftover)
-        rate_hz, on_ms, off_ms = float(PEAK_HZ_DEFAULT), LOOM_GAP_MS, LOOM_GAP_MS + LOOM_BURST_MS
+        if len(returned) != n_trials:
+            raise RuntimeError(f"loom_protocol returned {len(returned)} trials, asked for {n_trials}")
+        windows = []
+        for onset, _gain in returned:
+            # Brian2's clock is a hair off whole milliseconds (300 → 300.0000000000001).
+            on = round(float(onset), 4)
+            windows.append({"onMs": on, "offMs": round(on + LOOM_BURST_MS, 4)})
+        rate_hz = float(PEAK_HZ_DEFAULT)
+        on_ms, off_ms = windows[0]["onMs"], windows[0]["offMs"]
         extra_stimulus = {
-            "trials": loom_windows(n_trials),
+            "trials": windows,
             "schedule": {
                 "source": "flycns.protocols.loom_protocol",
                 "params": {

@@ -113,6 +113,8 @@ def test_loom_protocol_matches_flycns():
     stimulus = result["sim"]["stimulus"]
     assert stimulus["onMs"] == 300
     assert stimulus["offMs"] == 360
+    from flysim_svc.engine import loom_windows
+    assert stimulus["trials"] == loom_windows(20)
     assert stimulus["trials"][0] == {"onMs": 300.0, "offMs": 360.0}
     assert stimulus["trials"][1] == {"onMs": 660.0, "offMs": 720.0}
     assert len(stimulus["trials"]) == 20
