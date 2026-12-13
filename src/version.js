@@ -26,6 +26,7 @@
 //                     periodic/rhythmic terms added.
 //                     v16.0: records gain a structured `sourceType` provenance tag
 //                     (pieeg/acquire/import/package/public-dataset) + `nonClinical` flag.
+//                     "simulation" (FLYCNS SIM files, v21.3.3) is a new value, not a new shape: no bump.
 //
 // STAMPING RULE (enforced by test/versioning.test.js + test/manifests.test.js):
 // every artifact that leaves the app — annotation sidecar (sidecar.js), patient-package
@@ -40,6 +41,6 @@
 //   3. package-lock.json — BOTH the top-level "version" AND packages[""].version
 //   4. Prepend { version, items } to CHANGELOG in App.jsx (top entry renders as "· current")
 // test/versioning.test.js fails if 1/2/3/4 drift apart.
-export const APP_VERSION = "v21.3.2";
+export const APP_VERSION = "v21.3.3";
 export const PIPELINE_VERSION = "react-pipeline-1.0.0";
 export const SCHEMA_VERSION = "v16.0";

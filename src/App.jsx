@@ -95,6 +95,10 @@ const debugLog = (...args) => { if (DEBUG) console.log(...args); };
 // Concise list of recent changes. Newest first; each session the user dismisses
 // it via the ENTER button on the splash. Keep entries to ~1 short line each.
 const CHANGELOG = [
+  { version: "v21.3.3", items: [
+    "Simulated (SIM) recordings from the FLYCNS fly-brain model: recognised on import, labelled SIMULATED, stored as non-clinical 'Simulation'",
+    "SIM files open As Recorded with filters off; neuropil 'ROI' channels work in Review, STFT and qEEG",
+  ]},
   { version: "v21.3.2", items: [
     "Review: single-click a trace to annotate; double-click opens channel settings",
     "Desktop storage: one folder per EEG (EDF + annotations + notes); old layout migrated on first launch",
