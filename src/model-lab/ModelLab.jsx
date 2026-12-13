@@ -1,0 +1,486 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Jayson Leach
+//
+// Model Lab (WP8): the Review workspace for a FLYCNS run. Replaces the EEG toolset when a SIM record
+// is open. Renders a verified run bundle (C5 run-bundle/1); every number comes from the bundle's
+// files (analysis computed by the Python engine), nothing is recomputed here except per-unit spike
+// counts for the raster. Lazy-loaded from App.jsx so the EEG app does not grow.
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { parseEDFWindow, parseEDFHeader } from "../edf.js";
+import { createSimClock } from "../sim-clock.js";
+import { parseSpikesBin, manifestProblems, matchFiles, verifyBuffers, saveBundle, loadBundle, deleteBundle, bundleRecordProblems } from "./bundle.js";
+import { windowRange, unitSummaries, orderUnits, groupBreaks, superclassColor, heat, psthRowOrder, SORT_MODES } from "./logic.js";
+
+const C = {
+  bg: "#070707", panel: "#0c0c0c", line: "#1c1c1c", text: "#d4d4d4", quiet: "#777", faint: "#444",
+  accent: "#7ec8d9", sim: "#F59E0B", stim: "rgba(245,158,11,0.13)", cursor: "#F59E0B", exc: "#7ec8d9", inh: "#EF4444",
+};
+const MONO = "'IBM Plex Mono', monospace";
+const short = (s, n = 10) => (s ? String(s).slice(0, n) : "—");
+const fmtMs = (s) => `${(s * 1000).toFixed(1)} ms`;
+
+// ── data ─────────────────────────────────────────────────────────────────────────────────────
+const readJson = (buf) => JSON.parse(new TextDecoder("utf-8").decode(buf));
+
+function useRunBundle(record) {
+  const recordFilename = record?.filename || "";
+  const [state, setState] = useState({ status: "loading", entry: null, error: null, report: null });
+  useEffect(() => {
+    let live = true;
+    setState({ status: "loading", entry: null, error: null, report: null });
+    loadBundle(recordFilename)
+      .then((entry) => live && setState({ status: entry ? "ready" : "missing", entry, error: null, report: null }))
+      .catch((e) => live && setState({ status: "error", entry: null, error: String(e?.message || e), report: null }));
+    return () => { live = false; };
+  }, [recordFilename]);
+
+  const attach = useCallback(async (fileList) => {
+    const files = Array.from(fileList || []);
+    const mf = files.find((f) => f.name.endsWith(".bundle.json"));
+    if (!mf) { setState((s) => ({ ...s, status: s.entry ? "ready" : "missing", report: { problems: ["No .bundle.json among the selected files."] } })); return; }
+    try {
+      const manifest = readJson(await mf.arrayBuffer());
+      const problems = manifestProblems(manifest);
+      const { byRole, missing } = matchFiles(manifest, files);
+      if (problems.length || missing.length) {
+        setState((s) => ({ ...s, report: { problems: [...problems, ...missing.map((m) => `missing file: ${m}`)] } }));
+        return;
+      }
+      const buffers = {};
+      for (const [role, f] of Object.entries(byRole)) if (role !== "spikes-h5") buffers[role] = await f.arrayBuffer();
+      const wrong = bundleRecordProblems(manifest, record, parseEDFHeader(buffers.edf));
+      if (wrong.length) { setState((s) => ({ ...s, report: { problems: wrong } })); return; }
+      const verified = await verifyBuffers(manifest, buffers);
+      const bad = verified.filter((v) => !v.ok);
+      if (bad.length) { setState((s) => ({ ...s, report: { problems: bad.map((b) => `${b.path}: ${b.reason}`) } })); return; }
+      const entry = { manifest, buffers, verified, attachedAt: new Date().toISOString() };
+      await saveBundle(recordFilename, entry);
+      setState({ status: "ready", entry, error: null, report: { ok: verified.map((v) => v.path) } });
+    } catch (e) {
+      setState((s) => ({ ...s, report: { problems: [String(e?.message || e)] } }));
+    }
+  }, [recordFilename, record]);
+
+  const detach = useCallback(async () => {
+    await deleteBundle(recordFilename);
+    setState({ status: "missing", entry: null, error: null, report: null });
+  }, [recordFilename]);
+
+  return { ...state, attach, detach };
+}
+
+function useParsed(entry) {
+  return useMemo(() => {
+    if (!entry) return null;
+    try {
+      const b = entry.buffers;
+      const sidecar = readJson(b.sidecar);
+      const units = readJson(b.units);
+      const analysis = b.analysis ? readJson(b.analysis) : null;
+      const spikes = parseSpikesBin(b["spikes-bin"]);
+      if (spikes.nUnits !== units.length) throw new Error(`spikes.bin has ${spikes.nUnits} units, units.json ${units.length}`);
+      const edf = parseEDFWindow(b.edf);
+      if (edf.error) throw new Error(`EDF: ${edf.error}`);
+      const sim = sidecar.simulation;
+      const summary = unitSummaries(spikes, units.length);
+      const byBody = new Map(units.map((u) => [u.bodyId, u.unitIndex]));
+      return { manifest: entry.manifest, sidecar, sim, units, analysis, spikes, edf, summary, byBody,
+        duration: sim.durationSec, stimOn: sim.stimulus.onMs / 1000, stimOff: sim.stimulus.offMs / 1000 };
+    } catch (e) {
+      return { error: String(e?.message || e) };
+    }
+  }, [entry]);
+}
+
+// ── canvas plumbing ──────────────────────────────────────────────────────────────────────────
+function useCanvas(draw, deps) {
+  const ref = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current?.parentElement;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setSize({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv || !size.w || !size.h) return;
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(size.w * dpr); cv.height = Math.round(size.h * dpr);
+    cv.style.width = `${size.w}px`; cv.style.height = `${size.h}px`;
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size.w, size.h);
+    draw(ctx, size.w, size.h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size, ...deps]);
+  return [ref, size];
+}
+
+const PAD_L = 96, PAD_T = 18, PAD_B = 22;
+
+function timeAxis(ctx, w, h, v0, v1) {
+  ctx.strokeStyle = C.line; ctx.fillStyle = C.quiet; ctx.font = `10px ${MONO}`; ctx.textAlign = "center";
+  const span = v1 - v0, raw = span / 6, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+  for (let t = Math.ceil(v0 / step) * step; t <= v1 + 1e-12; t += step) {
+    const x = PAD_L + ((t - v0) / span) * (w - PAD_L - 8);
+    ctx.beginPath(); ctx.moveTo(x, PAD_T); ctx.lineTo(x, h - PAD_B); ctx.stroke();
+    ctx.fillText(span < 1 ? `${(t * 1000).toFixed(0)} ms` : `${t.toFixed(2)} s`, x, h - 7);
+  }
+}
+const xOf = (t, v0, v1, w) => PAD_L + ((t - v0) / (v1 - v0)) * (w - PAD_L - 8);
+const tOf = (x, v0, v1, w) => v0 + ((x - PAD_L) / (w - PAD_L - 8)) * (v1 - v0);
+
+function shadeStim(ctx, w, h, d, v0, v1) {
+  const a = Math.max(v0, d.stimOn), b = Math.min(v1, d.stimOff);
+  if (b > a) { ctx.fillStyle = C.stim; ctx.fillRect(xOf(a, v0, v1, w), PAD_T, xOf(b, v0, v1, w) - xOf(a, v0, v1, w), h - PAD_T - PAD_B); }
+}
+function stimLines(ctx, d, v0, v1, w, y0, y1) {
+  ctx.save(); ctx.strokeStyle = C.sim; ctx.setLineDash([3, 3]);
+  for (const t of [d.stimOn, d.stimOff]) if (t >= v0 && t <= v1) { const x = xOf(t, v0, v1, w); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); }
+  ctx.restore();
+}
+function drawCursor(ctx, w, h, t, v0, v1) {
+  if (t < v0 || t > v1) return;
+  const x = xOf(t, v0, v1, w);
+  ctx.strokeStyle = C.cursor; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, PAD_T); ctx.lineTo(x, h - PAD_B); ctx.stroke(); ctx.lineWidth = 1;
+}
+
+// ── panels ───────────────────────────────────────────────────────────────────────────────────
+function RasterPanel({ d, view, tSec, sortMode, selection, onSelect, onCursor }) {
+  const order = useMemo(() => orderUnits(d.units, d.summary, sortMode, d.analysis?.cascade), [d, sortMode]);
+  const breaks = useMemo(() => groupBreaks(order, d.units, sortMode, d.analysis?.cascade), [order, d, sortMode]);
+  const rowOf = useMemo(() => { const r = new Int32Array(d.units.length).fill(-1); order.forEach((u, i) => { r[u] = i; }); return r; }, [order, d]);
+  const [v0, v1] = view;
+  const selUnit = selection?.kind === "unit" ? selection.unitIndex : -1;
+  const [ref, size] = useCanvas((ctx, w, h) => {
+    const rows = order.length || 1, rowH = (h - PAD_T - PAD_B) / rows;
+    timeAxis(ctx, w, h, v0, v1); shadeStim(ctx, w, h, d, v0, v1);
+    if (selUnit >= 0 && rowOf[selUnit] >= 0) { ctx.fillStyle = "rgba(126,200,217,0.10)"; ctx.fillRect(PAD_L, PAD_T + rowOf[selUnit] * rowH, w - PAD_L - 8, Math.max(1, rowH)); }
+    const [i0, i1] = windowRange(d.spikes.t, v0, v1);
+    const tickW = Math.max(1, Math.min(2, (w - PAD_L) / 800)), tickH = Math.max(1, rowH * 0.8);
+    for (let i = i0; i < i1; i++) {
+      const u = d.spikes.unit[i], r = rowOf[u];
+      if (r < 0) continue;
+      ctx.fillStyle = superclassColor(d.units[u].superclass);
+      ctx.fillRect(xOf(d.spikes.t[i], v0, v1, w), PAD_T + r * rowH, tickW, tickH);
+    }
+    ctx.font = `10px ${MONO}`; ctx.textAlign = "right";
+    breaks.forEach((b, k) => {
+      const y = PAD_T + b.row * rowH;
+      ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(PAD_L, y); ctx.lineTo(w - 8, y); ctx.stroke();
+      const next = breaks[k + 1]?.row ?? rows;
+      if ((next - b.row) * rowH >= 11) { ctx.fillStyle = C.quiet; ctx.fillText(String(b.label).slice(0, 13), PAD_L - 6, y + 11); }
+    });
+    drawCursor(ctx, w, h, tSec, v0, v1);
+  }, [d, order, breaks, v0, v1, tSec, selUnit]);
+  const pick = (e) => {
+    const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const rowH = (size.h - PAD_T - PAD_B) / (order.length || 1), row = Math.floor((y - PAD_T) / rowH);
+    if (x >= PAD_L && row >= 0 && row < order.length) { onSelect({ kind: "unit", unitIndex: order[row] }); onCursor(tOf(x, v0, v1, size.w)); }
+  };
+  return <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+    <canvas ref={ref} onClick={pick} style={{ display: "block", cursor: "crosshair" }} aria-label="Spike raster" />
+    {order.length === 0 && <Empty text="No unit fired in this run." />}
+  </div>;
+}
+
+function PsthPanel({ d, view, tSec, selection, onSelect, onCursor }) {
+  const p = d.analysis?.psth;
+  const rows = useMemo(() => psthRowOrder(p, d.analysis?.latency), [p, d]);
+  const [v0, v1] = view;
+  const selKey = selection?.kind === "group" ? selection.key : rows[0]?.key;
+  const [ref, size] = useCanvas((ctx, w, h) => {
+    if (!p) return;
+    const heatH = Math.max(40, (h - PAD_T - PAD_B) * 0.68), rowH = heatH / (rows.length || 1);
+    const maxR = Math.max(1e-9, ...rows.flatMap((g) => g.rateHz)), lmax = Math.log1p(maxR);
+    const bin = p.binMs / 1000, b0 = Math.max(0, Math.floor((v0 - p.tStartMs / 1000) / bin)), b1 = Math.min(p.nBins, Math.ceil((v1 - p.tStartMs / 1000) / bin));
+    rows.forEach((g, r) => {
+      for (let b = b0; b < b1; b++) {
+        const ta = p.tStartMs / 1000 + b * bin, xa = xOf(ta, v0, v1, w), xb = xOf(ta + bin, v0, v1, w);
+        ctx.fillStyle = heat(Math.log1p(g.rateHz[b]) / lmax);
+        ctx.fillRect(xa, PAD_T + r * rowH, Math.max(1, xb - xa + 0.5), Math.max(1, rowH - (rowH > 4 ? 1 : 0)));
+      }
+    });
+    ctx.font = `10px ${MONO}`; ctx.textAlign = "right";
+    rows.forEach((g, r) => { if (rowH >= 10) { ctx.fillStyle = g.key === selKey ? C.accent : C.quiet; ctx.fillText(g.key.slice(0, 13), PAD_L - 6, PAD_T + r * rowH + Math.min(rowH, 12) - 2); } });
+    // selected group's rate line under the heatmap
+    const g = rows.find((x) => x.key === selKey);
+    const top = PAD_T + heatH + 14, bot = h - PAD_B;
+    if (g && bot - top > 20) {
+      const gm = Math.max(1e-9, ...g.rateHz.slice(b0, b1));
+      ctx.strokeStyle = C.line; ctx.strokeRect(PAD_L, top, w - PAD_L - 8, bot - top);
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let b = b0; b < b1; b++) {
+        const x = xOf(p.tStartMs / 1000 + (b + 0.5) * bin, v0, v1, w), y = bot - (g.rateHz[b] / gm) * (bot - top - 4);
+        if (b === b0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.lineWidth = 1;
+      ctx.fillStyle = C.quiet; ctx.textAlign = "right"; ctx.fillText(`${g.key}`, PAD_L - 6, top + 11); ctx.fillText(`${gm.toFixed(0)} Hz`, PAD_L - 6, top + 23);
+    }
+    stimLines(ctx, d, v0, v1, w, PAD_T, h - PAD_B); timeAxis(ctx, w, h, v0, v1); drawCursor(ctx, w, h, tSec, v0, v1);
+  }, [p, rows, v0, v1, tSec, selKey]);
+  if (!p) return <Empty text="This bundle has no PSTH (analysis.json missing or without a psth section)." />;
+  const pick = (e) => {
+    const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const heatH = Math.max(40, (size.h - PAD_T - PAD_B) * 0.68), row = Math.floor((y - PAD_T) / (heatH / rows.length));
+    if (row >= 0 && row < rows.length) onSelect({ kind: "group", key: rows[row].key });
+    if (x >= PAD_L) onCursor(tOf(x, v0, v1, size.w));
+  };
+  return <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+    <canvas ref={ref} onClick={pick} style={{ display: "block", cursor: "crosshair" }} aria-label="PSTH heatmap" />
+    <div style={{ position: "absolute", right: 12, top: 2, fontSize: 10, color: C.quiet, fontFamily: MONO }}>
+      rate per {p.grouping} · {p.binMs} ms bins · colour = log(1 + Hz), max {Math.max(...rows.flatMap((x) => x.rateHz)).toFixed(0)} Hz
+    </div>
+  </div>;
+}
+
+function LatencyPanel({ d, selection, onSelect }) {
+  const lat = d.analysis?.latency;
+  if (!lat) return <Empty text="This bundle has no latency section." />;
+  const maxL = Math.max(1, ...lat.groups.map((g) => g.latencyMs ?? 0));
+  const r = lat.rule;
+  return <div style={{ flex: 1, overflow: "auto", padding: "10px 16px", fontFamily: MONO, fontSize: 11 }}>
+    <div style={{ color: C.quiet, marginBottom: 8 }}>
+      First response after stimulus onset ({(lat.stimulusOnMs).toFixed(0)} ms): rate &gt; baseline mean + {r.k}·SD for {r.consecutiveBins} × {r.binMs} ms bins; baseline {r.baselineMs[0]}–{r.baselineMs[1]} ms.
+    </div>
+    {lat.groups.map((g) => {
+      const sel = selection?.kind === "group" && selection.key === g.key;
+      return <div key={g.key} onClick={() => onSelect({ kind: "group", key: g.key })}
+        style={{ display: "grid", gridTemplateColumns: "120px 1fr 90px 80px", alignItems: "center", gap: 8, padding: "2px 4px", cursor: "pointer", background: sel ? "#10232a" : "transparent" }}>
+        <span style={{ color: sel ? C.accent : C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.key}</span>
+        <span style={{ height: 8, background: "#141414", position: "relative" }}>
+          {g.latencyMs != null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(g.latencyMs / maxL) * 100}%`, minWidth: 2, background: C.accent }} />}
+        </span>
+        <span style={{ color: g.latencyMs == null ? C.faint : C.text, textAlign: "right" }}>{g.latencyMs == null ? "no response" : `${g.latencyMs.toFixed(1)} ms`}</span>
+        <span style={{ color: C.quiet, textAlign: "right" }}>{g.peakRateHz.toFixed(0)} Hz pk</span>
+      </div>;
+    })}
+  </div>;
+}
+
+function CascadePanel({ d, selection, onSelect }) {
+  const c = d.analysis?.cascade;
+  const layout = useMemo(() => {
+    if (!c) return null;
+    const PER_COL = 40, cols = [];
+    for (const n of c.nodes) (cols[n.hop] ||= []).push(n);
+    cols.forEach((col) => col.sort((a, b) => (a.firstSpikeMs ?? Infinity) - (b.firstSpikeMs ?? Infinity)));
+    const shownCols = cols.map((col) => col.slice(0, PER_COL));
+    const pos = new Map();
+    const W = Math.max(640, 140 * cols.length), H = 26 + 16 * Math.max(1, ...shownCols.map((x) => x.length));
+    shownCols.forEach((col, h) => col.forEach((n, i) => pos.set(n.bodyId, { x: 70 + h * ((W - 140) / Math.max(1, cols.length - 1)), y: 30 + i * 16 })));
+    const edges = c.edges.filter((e) => pos.has(e.pre) && pos.has(e.post)).slice(0, 1500);
+    const maxSyn = Math.max(1, ...edges.map((e) => e.synapses));
+    return { cols, shownCols, pos, edges, maxSyn, W, H, PER_COL };
+  }, [c]);
+  if (!c) return <Empty text="This bundle has no cascade (the engine needs the edge table at export)." />;
+  const selBody = selection?.kind === "unit" ? d.units[selection.unitIndex]?.bodyId : null;
+  const { cols, shownCols, pos, edges, maxSyn, W, H, PER_COL } = layout;
+  return <div style={{ flex: 1, overflow: "auto", fontFamily: MONO }}>
+    <div style={{ fontSize: 10, color: C.quiet, padding: "6px 16px" }}>
+      {c.nodes.length} active cells reachable from {c.stimulated.length} stimulated · {c.edges.length} hop-to-hop edges{c.truncated ? " · truncated by engine caps" : ""} · width = synapses · <span style={{ color: C.exc }}>excitatory</span> / <span style={{ color: C.inh }}>inhibitory</span>
+    </div>
+    <svg width={W} height={H + 20} role="img" aria-label="Activity cascade by hop">
+      {cols.map((col, h) => <text key={h} x={pos.get(shownCols[h][0]?.bodyId)?.x ?? 0} y={16} fill={C.quiet} fontSize="10" textAnchor="middle">hop {h} · {col.length}{col.length > PER_COL ? ` (${PER_COL} shown)` : ""}</text>)}
+      {edges.map((e, i) => { const a = pos.get(e.pre), b = pos.get(e.post); return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={e.sign > 0 ? C.exc : C.inh} strokeOpacity="0.35" strokeWidth={0.5 + 2.5 * (e.synapses / maxSyn)} />; })}
+      {[...pos.entries()].map(([body, p]) => {
+        const ui = d.byBody.get(body), u = ui != null ? d.units[ui] : null;
+        return <g key={body} onClick={() => ui != null && onSelect({ kind: "unit", unitIndex: ui })} style={{ cursor: ui != null ? "pointer" : "default" }}>
+          <circle cx={p.x} cy={p.y} r={body === selBody ? 6 : 4} fill={superclassColor(u?.superclass)} stroke={body === selBody ? "#fff" : "none"} />
+          <text x={p.x + 8} y={p.y + 3} fill={C.quiet} fontSize="9">{u?.type || body}</text>
+        </g>;
+      })}
+    </svg>
+  </div>;
+}
+
+function ElectrodesPanel({ d, view, tSec, onCursor }) {
+  const { edf } = d;
+  const labels = edf.channelLabels || [];
+  const fs = edf.sampleRate || 1000;
+  const [v0, v1] = view;
+  const peak = useMemo(() => Math.max(1e-9, ...edf.channelData.map((ch) => { let m = 0; for (let i = 0; i < ch.length; i++) m = Math.max(m, Math.abs(ch[i])); return m; })), [edf]);
+  const [ref, size] = useCanvas((ctx, w, h) => {
+    const n = edf.channelData.length || 1, laneH = (h - PAD_T - PAD_B) / n;
+    timeAxis(ctx, w, h, v0, v1); shadeStim(ctx, w, h, d, v0, v1);
+    ctx.font = `10px ${MONO}`; ctx.textAlign = "right";
+    edf.channelData.forEach((ch, k) => {
+      const mid = PAD_T + (k + 0.5) * laneH, i0 = Math.max(0, Math.floor(v0 * fs)), i1 = Math.min(ch.length, Math.ceil(v1 * fs));
+      ctx.fillStyle = C.quiet; ctx.fillText(String(labels[k]).slice(0, 13), PAD_L - 6, mid + 3);
+      ctx.strokeStyle = C.accent; ctx.beginPath();
+      const stride = Math.max(1, Math.floor((i1 - i0) / (w * 2)));
+      for (let i = i0; i < i1; i += stride) {
+        const x = xOf(i / fs, v0, v1, w), y = mid - (ch[i] / peak) * laneH * 0.45;
+        if (i === i0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    });
+    drawCursor(ctx, w, h, tSec, v0, v1);
+  }, [edf, v0, v1, tSec, peak]);
+  return <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+    <canvas ref={ref} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onCursor(tOf(e.clientX - r.left, v0, v1, size.w)); }} style={{ display: "block", cursor: "crosshair" }} aria-label="Virtual electrode traces" />
+    <div style={{ position: "absolute", right: 12, top: 2, fontSize: 10, color: C.quiet, fontFamily: MONO }}>one shared scale, peak {peak.toFixed(0)} a.u. · unfiltered · proxy, not an LFP</div>
+  </div>;
+}
+
+function Inspector({ d, selection }) {
+  if (!selection) return <div style={{ color: C.quiet }}>Click a row, cell or neuropil to inspect it.</div>;
+  if (selection.kind === "unit") {
+    const u = d.units[selection.unitIndex], n = d.summary.count[u.unitIndex], f = d.summary.first[u.unitIndex];
+    const node = d.analysis?.cascade?.nodes.find((x) => x.bodyId === u.bodyId);
+    const ins = (d.analysis?.cascade?.edges || []).filter((e) => e.post === u.bodyId), outs = (d.analysis?.cascade?.edges || []).filter((e) => e.pre === u.bodyId);
+    return <dl style={dl}>
+      <Row k="bodyId" v={String(u.bodyId)} /><Row k="type" v={u.type || "—"} /><Row k="superclass" v={u.superclass || "—"} c={superclassColor(u.superclass)} />
+      <Row k="side" v={u.side || "—"} /><Row k="neuropil" v={u.primaryRoi || "—"} /><Row k="stimulated" v={u.stimulated ? "yes" : "no"} />
+      <Row k="spikes" v={String(n)} /><Row k="first spike" v={f == null ? "—" : fmtMs(f)} /><Row k="hop" v={node ? String(node.hop) : "—"} />
+      <Row k="cascade in/out" v={`${ins.length} / ${outs.length}`} />
+    </dl>;
+  }
+  const g = d.analysis?.psth?.groups.find((x) => x.key === selection.key), l = d.analysis?.latency?.groups.find((x) => x.key === selection.key);
+  return <dl style={dl}>
+    <Row k={d.analysis?.psth?.grouping || "group"} v={selection.key} /><Row k="units" v={g ? String(g.nUnits) : "—"} />
+    <Row k="latency" v={l?.latencyMs == null ? "no response" : `${l.latencyMs.toFixed(1)} ms`} /><Row k="peak rate" v={l ? `${l.peakRateHz.toFixed(0)} Hz` : "—"} />
+  </dl>;
+}
+const dl = { display: "grid", gridTemplateColumns: "92px 1fr", rowGap: 4, margin: 0 };
+const Row = ({ k, v, c }) => <><dt style={{ color: C.quiet }}>{k}</dt><dd style={{ margin: 0, color: c || C.text, wordBreak: "break-all" }}>{v}</dd></>;
+const Empty = ({ text }) => <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: C.quiet, fontFamily: MONO, fontSize: 11, padding: 24, textAlign: "center" }}>{text}</div>;
+
+function Timeline({ d, tSec, view, playing, rate, onCursor, onTogglePlay, onRate, onView }) {
+  const [ref, size] = useCanvas((ctx, w, h) => {
+    const x = (t) => 8 + (t / d.duration) * (w - 16);
+    ctx.fillStyle = "#0f0f0f"; ctx.fillRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = "rgba(245,158,11,0.25)"; ctx.fillRect(x(d.stimOn), 8, x(d.stimOff) - x(d.stimOn), h - 16);
+    ctx.strokeStyle = C.accent; ctx.strokeRect(x(view[0]), 9, x(view[1]) - x(view[0]), h - 18);
+    ctx.strokeStyle = C.cursor; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(tSec), 4); ctx.lineTo(x(tSec), h - 4); ctx.stroke(); ctx.lineWidth = 1;
+  }, [d, tSec, view]);
+  const presets = [["Full run", [0, d.duration]], ["Stimulus", [Math.max(0, d.stimOn - 0.05), Math.min(d.duration, d.stimOff + 0.05)]],
+    ["Onset ±50 ms", [Math.max(0, d.stimOn - 0.05), Math.min(d.duration, d.stimOn + 0.05)]], ["Cursor ±50 ms", [Math.max(0, tSec - 0.05), Math.min(d.duration, tSec + 0.05)]]];
+  return <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px", borderTop: `1px solid ${C.line}`, fontFamily: MONO, fontSize: 10, color: C.quiet, flexShrink: 0 }}>
+    <button onClick={onTogglePlay} style={btn} aria-label={playing ? "Pause" : "Play"}>{playing ? "❚❚" : "▶"}</button>
+    <select value={rate} onChange={(e) => onRate(Number(e.target.value))} style={sel} aria-label="Playback rate">{[0.01, 0.05, 0.1, 0.25, 1].map((r) => <option key={r} value={r}>{r}×</option>)}</select>
+    <span style={{ color: C.cursor, minWidth: 80 }}>{fmtMs(tSec)}</span>
+    <div style={{ position: "relative", flex: 1, height: 32 }}>
+      <canvas ref={ref} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onCursor(Math.max(0, Math.min(d.duration, ((e.clientX - r.left - 8) / (size.w - 16)) * d.duration))); }} style={{ display: "block", cursor: "pointer" }} aria-label="Run timeline" />
+    </div>
+    <span>view</span>
+    {presets.map(([label, v]) => <button key={label} onClick={() => onView(v)} style={btn}>{label}</button>)}
+  </div>;
+}
+const btn = { background: "#111", border: `1px solid #222`, color: "#7ec8d9", fontSize: 10, padding: "3px 8px", cursor: "pointer", fontFamily: MONO };
+const sel = { background: "#111", border: "1px solid #222", color: "#7ec8d9", fontSize: 10, padding: "2px 4px", fontFamily: MONO };
+
+function AttachView({ record, report, onFiles }) {
+  return <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO }}>
+    <div style={{ maxWidth: 560, color: C.text, fontSize: 12, lineHeight: 1.6 }}>
+      <div style={{ color: C.sim, fontWeight: 700, marginBottom: 8 }}>MODEL LAB · run files needed</div>
+      <div style={{ color: C.quiet, marginBottom: 12 }}>
+        {record?.filename} is a simulated recording. To analyse it, select every file from its run folder:
+        <code style={{ color: C.text }}> .bundle.json</code>, <code style={{ color: C.text }}>.edf</code>, <code style={{ color: C.text }}>.spikes.bin</code>,
+        <code style={{ color: C.text }}> .units.json</code>, <code style={{ color: C.text }}>.sim.json</code> and, if present, <code style={{ color: C.text }}>.analysis.json</code>.
+        Each file is checked against the SHA-256 in bundle.json before anything is kept.
+      </div>
+      <label style={{ ...btn, display: "inline-block", padding: "6px 12px" }}>
+        Select run files…
+        <input type="file" multiple accept=".json,.bin,.edf,.h5" style={{ display: "none" }} onChange={(e) => onFiles(e.target.files)} />
+      </label>
+      {report?.problems && <ul style={{ color: C.inh, marginTop: 12, paddingLeft: 18 }}>{report.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+    </div>
+  </div>;
+}
+
+// ── shell ────────────────────────────────────────────────────────────────────────────────────
+const TABS = [["raster", "Raster"], ["psth", "PSTH"], ["latency", "Latency"], ["cascade", "Cascade"], ["electrodes", "Electrodes"]];
+
+export default function ModelLab({ record, onOpenEegView }) {
+  const bundle = useRunBundle(record);
+  const d = useParsed(bundle.entry);
+  const clock = useMemo(() => createSimClock(), []);
+  const [tab, setTab] = useState("raster");
+  const [sortMode, setSortMode] = useState("hop");
+  const [selection, setSelection] = useState(null);
+  const [tSec, setTSec] = useState(0);
+  const [view, setView] = useState([0, 1]);
+  const [playing, setPlaying] = useState(false);
+  const [rate, setRate] = useState(0.05);
+
+  useEffect(() => { if (d && !d.error) { setView([0, d.duration]); setTSec(d.stimOn); setSelection(null); } }, [d]);
+  const setCursor = useCallback((t) => { setTSec(t); clock.publish("trace", { tSec: Math.max(0, t), playing: false }); }, [clock]);
+  useEffect(() => clock.subscribe("trace", (m) => setTSec(m.tSec)), [clock]);
+  useEffect(() => {
+    if (!playing || !d || d.error) return;
+    let raf, last = performance.now();
+    const step = (now) => {
+      const dt = (now - last) / 1000; last = now;
+      setTSec((t) => { const nt = t + dt * rate; if (nt >= d.duration) { setPlaying(false); return d.duration; } return nt; });
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, rate, d]);
+
+  if (bundle.status === "loading") return <div style={{ flex: 1, color: C.quiet, padding: 24, fontFamily: MONO }}>Loading run…</div>;
+  if (bundle.status === "error") return <div style={{ flex: 1, color: C.inh, padding: 24, fontFamily: MONO }}>Model Lab storage error: {bundle.error}</div>;
+  if (bundle.status === "missing") return <AttachView record={record} report={bundle.report} onFiles={bundle.attach} />;
+  if (!d || d.error) return <div style={{ flex: 1, padding: 24, fontFamily: MONO, color: C.inh }}>
+    This run bundle could not be read: {d?.error}. <button style={btn} onClick={bundle.detach}>Detach it</button>
+  </div>;
+
+  const sim = d.sim, m = d.manifest;
+  const tabs = TABS.filter(([k]) => k !== "cascade" || d.analysis?.cascade);
+  return <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, background: C.bg, color: C.text, fontFamily: MONO }} data-model-lab>
+    <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+      {/* left rail: the run */}
+      <aside style={{ width: 230, borderRight: `1px solid ${C.line}`, padding: "10px 12px", overflow: "auto", fontSize: 10.5, flexShrink: 0 }}>
+        <div style={{ color: C.sim, fontWeight: 700, letterSpacing: "0.05em", marginBottom: 6 }}>RUN</div>
+        <div style={{ color: C.text, wordBreak: "break-all", marginBottom: 8 }}>{m.name}</div>
+        <dl style={dl}>
+          <Row k="protocol" v={sim.protocol} /><Row k="stimulus" v={`${(sim.stimulus.types || []).join(", ") || `${(sim.stimulus.bodyIds || []).length} cells`} @ ${sim.stimulus.rateHz} Hz`} />
+          <Row k="window" v={`${sim.stimulus.onMs}–${sim.stimulus.offMs} ms`} /><Row k="silenced" v={sim.silence ? [...(sim.silence.types || []), ...(sim.silence.bodyIds || [])].join(", ") || "—" : "—"} />
+          <Row k="duration" v={`${d.duration} s`} /><Row k="seed · dt" v={`${sim.seed} · ${sim.dtMs} ms`} />
+          <Row k="units" v={`${d.units.length.toLocaleString()} recorded (${sim.recordedUnits?.mode})`} /><Row k="spikes" v={d.spikes.count.toLocaleString()} />
+          <Row k="FLYCNS" v={short(sim.flycnsSha, 7)} /><Row k="model" v={short(sim.modelHash, 10)} /><Row k="dataset" v={sim.dataset} />
+        </dl>
+        <div style={{ color: C.quiet, margin: "10px 0 4px" }}>files (sha256 verified)</div>
+        {bundle.entry.verified.map((v) => <div key={v.path} style={{ color: v.ok ? "#22c55e" : C.inh, wordBreak: "break-all" }}>{v.ok ? "✓" : "✗"} {v.role}</div>)}
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
+          <button style={btn} onClick={onOpenEegView}>Open traces in EEG Review</button>
+          <label style={{ ...btn, textAlign: "center" }}>Replace run files…<input type="file" multiple accept=".json,.bin,.edf,.h5" style={{ display: "none" }} onChange={(e) => bundle.attach(e.target.files)} /></label>
+          <button style={{ ...btn, color: C.quiet }} onClick={bundle.detach}>Detach run files</button>
+        </div>
+        {bundle.report?.problems && <ul style={{ color: C.inh, paddingLeft: 14 }}>{bundle.report.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+        <div style={{ color: C.faint, marginTop: 12, lineHeight: 1.5 }}>{sim.licenses?.connectome}</div>
+      </aside>
+
+      {/* stage */}
+      <main style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+        <div role="tablist" style={{ display: "flex", alignItems: "center", gap: 2, borderBottom: `1px solid ${C.line}`, padding: "0 10px", flexShrink: 0 }}>
+          {tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            style={{ background: "transparent", border: "none", borderBottom: `2px solid ${tab === k ? C.accent : "transparent"}`, color: tab === k ? C.accent : C.quiet, padding: "7px 10px", fontSize: 11, cursor: "pointer", fontFamily: MONO }}>{label}</button>)}
+          <span style={{ flex: 1 }} />
+          {tab === "raster" && <label style={{ fontSize: 10, color: C.quiet }}>sort&nbsp;
+            <select value={sortMode} onChange={(e) => setSortMode(e.target.value)} style={sel}>{SORT_MODES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>}
+        </div>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, position: "relative" }}>
+          {tab === "raster" && <RasterPanel d={d} view={view} tSec={tSec} sortMode={sortMode} selection={selection} onSelect={setSelection} onCursor={setCursor} />}
+          {tab === "psth" && <PsthPanel d={d} view={view} tSec={tSec} selection={selection} onSelect={setSelection} onCursor={setCursor} />}
+          {tab === "latency" && <LatencyPanel d={d} selection={selection} onSelect={setSelection} />}
+          {tab === "cascade" && <CascadePanel d={d} selection={selection} onSelect={setSelection} />}
+          {tab === "electrodes" && <ElectrodesPanel d={d} view={view} tSec={tSec} onCursor={setCursor} />}
+        </div>
+      </main>
+
+      {/* right rail: inspector + checks */}
+      <aside style={{ width: 240, borderLeft: `1px solid ${C.line}`, padding: "10px 12px", overflow: "auto", fontSize: 10.5, flexShrink: 0 }}>
+        <div style={{ color: C.accent, fontWeight: 700, letterSpacing: "0.05em", marginBottom: 8 }}>INSPECTOR</div>
+        <Inspector d={d} selection={selection} />
+        <div style={{ color: C.accent, fontWeight: 700, letterSpacing: "0.05em", margin: "18px 0 6px" }}>CHECK SCOREBOARD</div>
+        <div style={{ color: C.quiet, lineHeight: 1.5 }}>FLYCNS's pre-registered checks (model vs published, pass/fail, citation) appear here once checks.json is available (WP9).</div>
+      </aside>
+    </div>
+    <Timeline d={d} tSec={tSec} view={view} playing={playing} rate={rate} onCursor={setCursor} onTogglePlay={() => setPlaying((p) => !p)} onRate={setRate} onView={setView} />
+  </div>;
+}
