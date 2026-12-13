@@ -6,4 +6,5 @@ pandas>=2.2
 pyarrow>=14
 jsonschema>=4.18
 neuprint-python>=0.4.25
+keyring>=24              # reads the token FLYCNS setup stores in the OS keychain
 pytest>=8

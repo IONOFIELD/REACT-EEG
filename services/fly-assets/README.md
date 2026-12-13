@@ -2,7 +2,7 @@
 
 Builds the C3 cache and the `roi_synapses.parquet` table WP2 reads. Nothing here calls neuPrint or GCS unless you run `build` or `serve --fetch`.
 
-The neuPrint token is read from `NEUPRINT_TOKEN`, then `NEUPRINT_APPLICATION_CREDENTIALS`, then the OS keychain (`keyring` service `neuprint.janelia.org`, username `token`). It is never written to a file. FLYCNS also falls back to `~/.neuprint_token`; this package does not read that file.
+The neuPrint token is found the same way FLYCNS finds it, so storing it once is enough: `NEUPRINT_TOKEN`, then `NEUPRINT_APPLICATION_CREDENTIALS`, then the OS keychain (`keyring` service `neuprint.janelia.org`, username `token`, where FLYCNS `setup.cmd` saves it), then the older `~/.neuprint_token` file FLYCNS setup used to write. Read only: this package never writes the token anywhere. `python -m fly_assets token-status` says where it was found, never its value.
 
 ```
 pip install -r requirements.txt
