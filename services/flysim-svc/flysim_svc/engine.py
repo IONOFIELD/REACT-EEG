@@ -65,10 +65,65 @@ def _on_grid(ms: float, dt: float) -> bool:
     return abs(ms - steps * dt) <= max(dt, 1.0) * 1e-8
 
 
+def loom_windows(n_trials: int, gap_ms: float = LOOM_GAP_MS, burst_ms: float = LOOM_BURST_MS) -> list[dict]:
+    """The windows ``loom_protocol`` actually runs: gap, burst, gap, burst, … then a trailing gap.
+
+    Onset spacing is gap + burst (360 ms at the defaults). The illustrative list on contract
+    PR #13 spaces the second window at 960 ms; that is not this function.
+    """
+    windows = []
+    clock = 0.0
+    for _ in range(n_trials):
+        clock += gap_ms
+        windows.append({"onMs": clock, "offMs": clock + burst_ms})
+        clock += burst_ms
+    return windows
+
+
+def _check_trial_list(stimulus: dict, duration_ms: float, dt: float) -> None:
+    trials = stimulus.get("trials")
+    if not isinstance(trials, list) or not trials:
+        raise RequestError(422, "stimulus.trials must be a non-empty list of {onMs, offMs}")
+    first = trials[0]
+    if float(first.get("onMs", -1)) != float(stimulus["onMs"]) or float(first.get("offMs", -1)) != float(stimulus["offMs"]):
+        raise RequestError(422, "stimulus.trials[0] must equal stimulus.onMs and stimulus.offMs")
+    previous_off = -1.0
+    for index, window in enumerate(trials):
+        try:
+            on, off = float(window["onMs"]), float(window["offMs"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise RequestError(422, f"stimulus.trials[{index}] needs numeric onMs and offMs") from exc
+        if off <= on:
+            raise RequestError(422, f"stimulus.trials[{index}] offMs must be after onMs")
+        if on < previous_off:
+            raise RequestError(422, "stimulus.trials overlap or are out of order")
+        if not _on_grid(on, dt) or not _on_grid(off, dt):
+            raise RequestError(422, f"stimulus.trials[{index}] must fall on dtMs steps ({dt})")
+        previous_off = off
+    if previous_off > duration_ms + 1e-9:
+        raise RequestError(422, "the last stimulus trial ends after durationMs")
+
+
 def check_request(request: dict) -> dict:
     """Schema plus the rules JSON Schema cannot see. Returns a copy with canonical dtMs."""
-    from flysim_svc.contract import require
+    from flysim_svc.contract import schema, require
 
+    stimulus = request.get("stimulus") if isinstance(request, dict) else None
+    allows_trials = "trials" in schema()["$defs"]["stimulus"].get("properties", {})
+    if isinstance(stimulus, dict) and stimulus.get("trials") and not allows_trials:
+        raise RequestError(
+            422,
+            "stimulus.trials is not in this branch's C1 schema yet. Omit it, or send one onMs/offMs window. "
+            "protocol loom with no stimulus block runs flycns.protocols.loom_protocol.",
+        )
+    if isinstance(stimulus, dict) and stimulus.get("trials") and allows_trials:
+        try:
+            dt = canonical_dt(request["dtMs"])
+            _check_trial_list(stimulus, float(request["durationMs"]), dt)
+        except RequestError:
+            raise
+        except (KeyError, TypeError, ValueError) as exc:
+            raise RequestError(422, "stimulus.trials needs durationMs and dtMs") from exc
     try:
         require("jobRequest", request)
     except ValueError as exc:
@@ -236,6 +291,25 @@ def _install_chunking(model, dt_ms: float, total_ms: float, cancel, on_progress)
     model.run = run
 
 
+def _run_windows(model, duration_ms: float, windows: list[dict], rate_hz: float) -> None:
+    """Silence, then each [on, off) at rate_hz, then silence to duration_ms. One flat rate for every window."""
+    n = len(model.stim)
+    zeros = np.zeros(n)
+    rates = np.full(n, float(rate_hz))
+    clock = 0.0
+    for window in windows:
+        on, off = float(window["onMs"]), float(window["offMs"])
+        if on > clock:
+            model.set_stim_rates(zeros)
+            model.run(on - clock)
+        model.set_stim_rates(rates)
+        model.run(off - on)
+        clock = off
+    if duration_ms > clock + 1e-9:
+        model.set_stim_rates(zeros)
+        model.run(duration_ms - clock)
+
+
 def _run_window(model, duration_ms: float, on_ms: float, off_ms: float, rate_hz: float) -> None:
     n = len(model.stim)
     zeros = np.zeros(n)
@@ -338,14 +412,36 @@ def run_simulation(neurons: pd.DataFrame, edges: pd.DataFrame, request: dict, *,
     _install_chunking(model, dt, duration_ms, cancel, on_progress)
 
     stimulus_in = request.get("stimulus")
-    if request["protocol"] == "loom" and not stimulus_in:
-        from flycns.protocols import PEAK_HZ_DEFAULT, loom_protocol
-        trials, leftover = loom_schedule(duration_ms)
-        loom_protocol(model, n_trials=trials, burst_ms=LOOM_BURST_MS, gap_ms=LOOM_GAP_MS,
+    extra_stimulus: dict = {}
+    if stimulus_in and stimulus_in.get("trials"):
+        rate_hz = float(stimulus_in["rateHz"])
+        on_ms, off_ms = float(stimulus_in["onMs"]), float(stimulus_in["offMs"])
+        _run_windows(model, duration_ms, stimulus_in["trials"], rate_hz)
+        extra_stimulus = {"trials": [{"onMs": float(w["onMs"]), "offMs": float(w["offMs"])} for w in stimulus_in["trials"]]}
+        if stimulus_in.get("schedule"):
+            extra_stimulus["schedule"] = stimulus_in["schedule"]
+    elif request["protocol"] == "loom" and not stimulus_in:
+        from flycns.protocols import GAIN_SIGMA_DEFAULT, PEAK_HZ_DEFAULT, loom_protocol
+        n_trials, leftover = loom_schedule(duration_ms)
+        loom_protocol(model, n_trials=n_trials, burst_ms=LOOM_BURST_MS, gap_ms=LOOM_GAP_MS,
                       seed=int(request["seed"]))
         if leftover > 1e-9:
             model.run(leftover)
         rate_hz, on_ms, off_ms = float(PEAK_HZ_DEFAULT), LOOM_GAP_MS, LOOM_GAP_MS + LOOM_BURST_MS
+        extra_stimulus = {
+            "trials": loom_windows(n_trials),
+            "schedule": {
+                "source": "flycns.protocols.loom_protocol",
+                "params": {
+                    "n_trials": n_trials,
+                    "burst_ms": LOOM_BURST_MS,
+                    "gap_ms": LOOM_GAP_MS,
+                    "peak_hz": float(PEAK_HZ_DEFAULT),
+                    "gain_sigma": float(GAIN_SIGMA_DEFAULT),
+                    "seed": int(request["seed"]),
+                },
+            },
+        }
     else:
         window = stimulus_in or _default_window(request["protocol"])
         rate_hz = float(window["rateHz"])
@@ -368,7 +464,7 @@ def run_simulation(neurons: pd.DataFrame, edges: pd.DataFrame, request: dict, *,
         "seed": int(request["seed"]),
         "dtMs": dt,
         "protocol": request["protocol"],
-        "stimulus": {"types": driven, "rateHz": rate_hz, "onMs": on_ms, "offMs": off_ms},
+        "stimulus": {"types": driven, "rateHz": rate_hz, "onMs": on_ms, "offMs": off_ms, **extra_stimulus},
         "silence": request.get("silence"),
         "recordMode": (request.get("record") or {}).get("mode", "all"),
     }

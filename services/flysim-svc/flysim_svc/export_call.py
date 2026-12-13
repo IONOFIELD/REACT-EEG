@@ -8,6 +8,8 @@ is returned unchanged.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import sys
 from pathlib import Path
@@ -17,6 +19,10 @@ import pandas as pd
 from flysim_svc.engine import RequestError
 
 ROI_COLUMNS = ("bodyId", "roi", "pre", "post")
+ROI_NAME = "roi_synapses.parquet"
+# WP3 writes the pin in MANIFEST.json (fly_assets.cache.verify_cache). provenance.json is the
+# same shape if a cache names the file that way.
+PIN_FILES = ("MANIFEST.json", "provenance.json")
 
 
 def _data_dir(configured: str | None) -> Path | None:
@@ -38,29 +44,71 @@ def _require_roi_columns(frame: pd.DataFrame, where: str) -> pd.DataFrame:
     return frame.loc[:, list(ROI_COLUMNS)].reset_index(drop=True)
 
 
-def _roi_table(job, supplied, data_dir: str | None) -> pd.DataFrame:
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _sha_pin(directory: Path) -> tuple[str | None, str | None]:
+    """(sha256, filename) from the first pin file that names roi_synapses.parquet."""
+    for name in PIN_FILES:
+        path = directory / name
+        if not path.is_file():
+            continue
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise RequestError(422, f"{path} is not JSON: {exc}") from exc
+        entry = (doc.get("files") or {}).get(ROI_NAME)
+        sha = entry.get("sha256") if isinstance(entry, dict) else None
+        if isinstance(sha, str) and len(sha) == 64:
+            return sha.lower(), name
+    return None, None
+
+
+def _load_roi_parquet(path: Path, *, require_pin: bool) -> pd.DataFrame:
+    pin, pin_name = _sha_pin(path.parent)
+    if require_pin and pin is None:
+        raise RequestError(
+            422,
+            f"{path} has no files['{ROI_NAME}'].sha256 in {' or '.join(PIN_FILES)}",
+        )
+    if pin is not None and _sha256(path) != pin:
+        raise RequestError(422, f"{path.name} sha256 does not match {pin_name}")
+    return _require_roi_columns(pd.read_parquet(path), str(path))
+
+
+def _roi_table(job, supplied, data_dir: str | None, somata_manifest: str | None = None) -> pd.DataFrame:
     """Real per-ROI synapse counts only.
 
-    ``primaryRoi`` is one label per cell. Filling ``pre=1`` there still left the sidecar
-    saying ``weighting: synapses``, which is a different trace. Missing counts are a 422.
+    The WP3 cache copy, next to the C3 manifest, wins over the FLYCNS data directory.
+    That copy must match the sha256 in MANIFEST.json (or provenance.json). ``primaryRoi``
+    is one label per cell and is never turned into a synapse count.
     """
     if supplied is not None:
         if not isinstance(supplied, list) or not supplied:
             raise RequestError(422, "roiSynapses must be a non-empty list of {bodyId, roi, pre, post}")
         return _require_roi_columns(pd.DataFrame(supplied), "roiSynapses")
+    if somata_manifest:
+        cache_parquet = Path(somata_manifest).parent / ROI_NAME
+        if cache_parquet.is_file():
+            return _load_roi_parquet(cache_parquet, require_pin=True)
     directory = _data_dir(data_dir)
-    path = directory / "roi_synapses.parquet" if directory is not None else None
+    path = directory / ROI_NAME if directory is not None else None
     if path is not None and path.is_file():
-        frame = pd.read_parquet(path)
-        return _require_roi_columns(frame, str(path))
+        return _load_roi_parquet(path, require_pin=False)
     raise RequestError(
         422,
-        "export needs roiSynapses ({bodyId, roi, pre, post}) or roi_synapses.parquet in the FLYCNS data "
-        "directory. primaryRoi is not a synapse count, and this service will not invent one.",
+        "export needs roiSynapses ({bodyId, roi, pre, post}), or roi_synapses.parquet next to the C3 "
+        "manifest (sha256-checked) or in the FLYCNS data directory. primaryRoi is not a synapse count, "
+        "and this service will not invent one.",
     )
 
 
-def export_job(job, body: dict, data_dir: str | None = None) -> dict:
+def export_job(job, body: dict, data_dir: str | None = None, somata_manifest: str | None = None) -> dict:
     """Build ROI traces and call ``export_run_bundle``. Returns its ``exportResult``."""
     if not isinstance(body, dict):
         raise RequestError(422, "export body must be a JSON object")
@@ -79,7 +127,7 @@ def export_job(job, body: dict, data_dir: str | None = None) -> dict:
             422,
             "export needs dataManifestDigest from registry.model_state()['files']['data/MANIFEST.json']",
         )
-    roi = _roi_table(job, body.get("roiSynapses"), data_dir)
+    roi = _roi_table(job, body.get("roiSynapses"), data_dir, somata_manifest)
 
     root = str(Path(__file__).resolve().parents[1])
     if root not in sys.path:

@@ -49,6 +49,11 @@ def _reference(neurons, edges, request) -> pd.DataFrame:
     prepared = drop_mixed_chemical(prepared, neurons)
     model = CNSModel(neurons, prepared, stim_types_for(request, neurons),
                      LIFParams(seed=int(request["seed"])), electrical=True)
+    stim = request.get("stimulus") or {}
+    if stim.get("trials"):
+        from flysim_svc.engine import _run_windows
+        _run_windows(model, float(request["durationMs"]), stim["trials"], float(stim["rateHz"]))
+        return model.spike_frame()
     if request["protocol"] == "loom" and not request.get("stimulus"):
         trials, leftover = loom_schedule(float(request["durationMs"]))
         loom_protocol(model, n_trials=trials, burst_ms=60, gap_ms=300, seed=int(request["seed"]))
@@ -105,11 +110,20 @@ def test_loom_protocol_matches_flycns():
     onset = 300.0 + burst * 360.0
     print(f"loom_burst {burst} onset_ms {onset}")
     _assert_same(service, _reference(neurons, edges, request), onset_ms=onset)
-    assert result["sim"]["stimulus"]["onMs"] == 300
-    assert result["sim"]["stimulus"]["offMs"] == 360
-    assert "LC4" in result["sim"]["stimulus"]["types"]
+    stimulus = result["sim"]["stimulus"]
+    assert stimulus["onMs"] == 300
+    assert stimulus["offMs"] == 360
+    assert stimulus["trials"][0] == {"onMs": 300.0, "offMs": 360.0}
+    assert stimulus["trials"][1] == {"onMs": 660.0, "offMs": 720.0}
+    assert len(stimulus["trials"]) == 20
+    assert stimulus["trials"][-1]["offMs"] <= 7500
+    assert stimulus["schedule"]["source"] == "flycns.protocols.loom_protocol"
+    assert stimulus["schedule"]["params"]["n_trials"] == 20
+    assert stimulus["schedule"]["params"]["burst_ms"] == 60
+    assert stimulus["schedule"]["params"]["gap_ms"] == 300
+    assert "LC4" in stimulus["types"]
     assert result["sim"]["protocol"] == "loom"
-    assert len(_service_frame(result)) > 0
+    assert len(service) > 0
 
 
 def test_silencing_drops_outgoing_edges_and_matches():
@@ -172,6 +186,43 @@ def test_soma_index_is_the_somata_bin_row(tmp_path):
     assert by_id[9000000005]["primaryRoi"] == "GNG"
     assert by_id[9000000005]["side"] == "L"
     assert error_text("units", result["units"]) is None
+
+
+def test_explicit_trials_match_one_rate_per_window():
+    neurons, edges = toy_graph()
+    request = {
+        "schemaVersion": "sim-job/1", "protocol": "custom", "seed": 0, "dtMs": 0.1, "durationMs": 100,
+        "stimulus": {
+            "types": ["LC4"], "rateHz": 200, "onMs": 10, "offMs": 30,
+            "trials": [{"onMs": 10, "offMs": 30}, {"onMs": 50, "offMs": 70}],
+        },
+    }
+    result = run_simulation(neurons, edges, request)
+    counts, _ = _assert_same(_service_frame(result), _reference(neurons, edges, request), onset_ms=10)
+    assert counts.get(9000000003, 0) > 0
+    assert result["sim"]["stimulus"]["trials"] == [
+        {"onMs": 10.0, "offMs": 30.0}, {"onMs": 50.0, "offMs": 70.0},
+    ]
+
+
+def test_loom_windows_and_schema_gate():
+    from flysim_svc.engine import RequestError, loom_windows
+    assert loom_windows(3) == [
+        {"onMs": 300.0, "offMs": 360.0},
+        {"onMs": 660.0, "offMs": 720.0},
+        {"onMs": 1020.0, "offMs": 1080.0},
+    ]
+    request = {
+        "schemaVersion": "sim-job/1", "protocol": "custom", "durationMs": 2000, "seed": 0, "dtMs": 0.1,
+        "stimulus": {
+            "types": ["LC4"], "rateHz": 200, "onMs": 300, "offMs": 360,
+            "trials": [{"onMs": 300, "offMs": 360}, {"onMs": 960, "offMs": 1020}],
+        },
+    }
+    with pytest.raises(RequestError) as exc:
+        check_request(request)
+    assert exc.value.status == 422
+    assert "stimulus.trials" in exc.value.detail
 
 
 def test_named_protocol_types():

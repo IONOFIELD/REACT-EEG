@@ -19,7 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from flysim_svc.app import Settings, create_app
-from flysim_svc.contract import error_text
+from flysim_svc.contract import error_text, require_status
 from flysim_svc.spikes import RECORD
 
 SVC = Path(__file__).resolve().parents[1]
@@ -99,13 +99,18 @@ def test_job_status_units_and_spikes(client):
     assert error_text("jobAccepted", accepted) is None
     done = _wait(client, accepted["jobId"])
     status = done.json()
-    assert error_text("jobStatus", status) is None
+    require_status(status)
     assert status["state"] == "done"
     assert status["progress"] == 1.0
     assert status["error"] is None
     assert done.headers["x-flycns-sha"] == "bbc931cd619675e76590851350930e749e256aa7"
     assert done.headers["x-model-hash"] == "a" * 64
     assert done.headers["x-data-manifest-digest"] == "b" * 64
+    assert status["provenance"] == {
+        "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
+        "modelHash": "a" * 64,
+        "dataManifestDigest": "b" * 64,
+    }
 
     units = client.get(f"/v1/sim/jobs/{accepted['jobId']}/units", headers=AUTH)
     assert units.status_code == 200
@@ -256,6 +261,47 @@ def test_export_refuses_invented_synapse_counts(client):
     assert response.status_code == 422
     assert "roi_synapses.parquet" in response.json()["detail"]
     assert "will not invent" in response.json()["detail"]
+
+
+def test_roi_table_prefers_the_cache_and_checks_sha256(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    from flysim_svc.engine import RequestError
+    from flysim_svc.export_call import _roi_table
+
+    job = SimpleNamespace(units=[{"bodyId": 1, "primaryRoi": "GNG", "unitIndex": 0}])
+    data_dir = tmp_path / "flycns-data"
+    cache = tmp_path / "cache"
+    data_dir.mkdir()
+    cache.mkdir()
+    (data_dir / "roi_synapses.parquet").write_bytes(b"data-dir-copy")
+    cache_bytes = b"wp3-cache-copy"
+    (cache / "roi_synapses.parquet").write_bytes(cache_bytes)
+    sha = hashlib.sha256(cache_bytes).hexdigest()
+    (cache / "MANIFEST.json").write_text(json.dumps({
+        "files": {"roi_synapses.parquet": {"sha256": "0" * 64}},
+    }), encoding="utf-8")
+    manifest = str(cache / "c3-manifest.json")
+    with pytest.raises(RequestError) as stale:
+        _roi_table(job, None, data_dir=str(data_dir), somata_manifest=manifest)
+    assert stale.value.status == 422
+    assert "sha256 does not match MANIFEST.json" in stale.value.detail
+
+    (cache / "MANIFEST.json").write_text(json.dumps({
+        "files": {"roi_synapses.parquet": {"sha256": sha}},
+    }), encoding="utf-8")
+
+    def fake_read(path):
+        assert Path(path) == cache / "roi_synapses.parquet"
+        return pd.DataFrame([{"bodyId": 1, "roi": "GNG", "pre": 40, "post": 2}])
+
+    monkeypatch.setattr("flysim_svc.export_call.pd.read_parquet", fake_read)
+    frame = _roi_table(job, None, data_dir=str(data_dir), somata_manifest=manifest)
+    assert int(frame.iloc[0]["pre"]) == 40
 
 
 def test_roi_table_reads_parquet_and_rejects_a_label(tmp_path, monkeypatch):

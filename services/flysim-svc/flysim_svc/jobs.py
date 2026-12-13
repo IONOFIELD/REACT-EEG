@@ -31,7 +31,7 @@ class Job:
         self.provenance = None
 
     def status(self) -> dict:
-        return {
+        body = {
             "schemaVersion": "sim-job/1",
             "jobId": self.id,
             "state": self.state,
@@ -39,6 +39,15 @@ class Job:
             "simulatedMs": float(self.simulated_ms),
             "error": self.error,
         }
+        prov = self.provenance or {}
+        sha, model = prov.get("flycnsSha"), prov.get("modelHash")
+        if sha and model:
+            body["provenance"] = {
+                "flycnsSha": sha,
+                "modelHash": model,
+                "dataManifestDigest": prov.get("dataManifestDigest"),
+            }
+        return body
 
 
 class JobManager:

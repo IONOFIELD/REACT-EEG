@@ -18,7 +18,7 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
-from flysim_svc.contract import require
+from flysim_svc.contract import require, require_status as _require_status
 from flysim_svc.engine import RequestError, check_request
 from flysim_svc.export_call import export_job
 from flysim_svc.jobs import Job, JobManager
@@ -107,7 +107,7 @@ def create_app(settings: Settings) -> FastAPI:
         except KeyError:
             return _error(404, "no such job")
         body = job.status()
-        require("jobStatus", body)
+        _require_status(body)
         return JSONResponse(body, headers=_provenance_headers(job))
 
     @app.post("/v1/sim/jobs/{job_id}/cancel")
@@ -119,7 +119,7 @@ def create_app(settings: Settings) -> FastAPI:
         if job is None:
             return _error(404, "no such job")
         body = job.status()
-        require("jobStatus", body)
+        _require_status(body)
         return JSONResponse(body, headers=_provenance_headers(job))
 
     @app.get("/v1/sim/jobs/{job_id}/units")
@@ -171,7 +171,8 @@ def create_app(settings: Settings) -> FastAPI:
         except Exception:
             return _error(422, "body must be JSON")
         try:
-            result = export_job(job, body, data_dir=manager().data_dir)
+            result = export_job(job, body, data_dir=manager().data_dir,
+                                somata_manifest=manager().somata_manifest)
             require("exportResult", result)
         except RequestError as exc:
             return _error(exc.status, exc.detail)
