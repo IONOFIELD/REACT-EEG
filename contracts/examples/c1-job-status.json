@@ -4,5 +4,10 @@
   "state": "running",
   "progress": 0.42,
   "simulatedMs": 420.0,
-  "error": null
+  "error": null,
+  "provenance": {
+    "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
+    "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+    "dataManifestDigest": "abe54e8ba24c43cbd11373adee94231bd085f197ecae3551b0802c5ac9c5818c"
+  }
 }

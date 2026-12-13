@@ -45,7 +45,13 @@
       ],
       "rateHz": 150,
       "onMs": 200,
-      "offMs": 700
+      "offMs": 700,
+      "trials": [
+        {
+          "onMs": 200,
+          "offMs": 700
+        }
+      ]
     },
     "silence": null,
     "signalModel": "roi-rate-alpha/1",
