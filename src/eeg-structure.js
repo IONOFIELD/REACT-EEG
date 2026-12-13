@@ -15,6 +15,7 @@
 // The electrode-name table lives in App.jsx (it is shared with topo/montage building), so the
 // caller passes `canon(token) → canonical 10-10 name | null`. Pure, unit-tested in
 // test/eeg-structure.test.js against real labels from four public datasets.
+import { isRoiLabel } from "./sim-detect.js";
 
 // Suffix tokens that mean "referenced to a common reference", not "minus another scalp electrode".
 // Cz is deliberately NOT here: "Fpz-Cz" is a real derivation in Sleep-EDF.
@@ -65,14 +66,18 @@ export function electrodeMatchKey(label) {
  * Classify a recording's scalp-channel structure.
  * @param {string[]} labels  EDF signal labels
  * @param {(token: string) => string|null} canon  token → canonical electrode name, or null
+ * FLYCNS virtual electrodes ("ROI <neuropil>", src/sim-detect.js) are never scalp electrodes: they are
+ * counted in roiCount and skipped, so a ROI name can't be mistaken for a 10-20 position. A file of only
+ * ROI channels is kind "unknown" with system "roi", and opens As Recorded.
  * @returns {{ kind: "referential"|"derived"|"unknown", electrodes: string[], system: string|null,
- *             referentialCount: number, derivedCount: number, bananaCoverage: number }}
+ *             referentialCount: number, derivedCount: number, bananaCoverage: number, roiCount: number }}
  */
 export function classifyStructure(labels, canon) {
   const referential = new Set();
   const derived = new Set();
-  let referentialCount = 0, derivedCount = 0;
+  let referentialCount = 0, derivedCount = 0, roiCount = 0;
   for (const label of Array.isArray(labels) ? labels : []) {
+    if (isRoiLabel(label)) { roiCount++; continue; }
     const { base, ref } = splitEdfLabel(label);
     const e = base ? canon(base) : null;
     if (!e) continue;
@@ -87,9 +92,10 @@ export function classifyStructure(labels, canon) {
   return {
     kind,
     electrodes,
-    system: n === 0 ? null : n <= 21 ? "10-20" : n <= 40 ? "hd-40" : "10-10",
+    system: n === 0 ? (roiCount > 0 ? "roi" : null) : n <= 21 ? "10-20" : n <= 40 ? "hd-40" : "10-10",
     referentialCount,
     derivedCount,
+    roiCount,
     bananaCoverage: CLASSIC_BANANA_ELECTRODES.filter((x) => referential.has(x)).length,
   };
 }
@@ -103,6 +109,7 @@ export function recommendMontage(structure) {
 
 /** Short plain-language description, e.g. "Referential 10-20 · 19 electrodes". */
 export function describeStructure(structure) {
+  if (structure?.kind === "unknown" && structure.roiCount > 0) return `Simulated ROI virtual electrodes · ${structure.roiCount} channels`;
   if (!structure || structure.kind === "unknown") return "No standard scalp electrodes recognised";
   const n = structure.electrodes.length;
   if (structure.kind === "derived") return `Pre-montaged derivations · ${n} electrodes`;

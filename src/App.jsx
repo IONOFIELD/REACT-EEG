@@ -34,6 +34,7 @@ import { authMessage, shouldAuthenticate, loadDemoToken } from "./pieeg-demo-aut
 import DatasetBrowser from "./DatasetBrowser.jsx";
 // Recording-structure detection (referential vs pre-montaged) — pure, unit-tested.
 import { classifyStructure, recommendMontage, electrodeMatchKey } from "./eeg-structure.js";
+import { SIM_STUDY_TYPE, SIM_NOTICE, detectSimulatedEdf, readHeaderSignals, validateSimImport, isSimRecord, simRecordTags, isRoiLabel } from "./sim-detect.js";
 
 // Per-deployment subject-hash salt (HIPAA Safe Harbor / G7): set at BUILD time via the
 // VITE_HASH_SALT env var so different sites don't produce linkable subject hashes. Applied once
@@ -1264,6 +1265,9 @@ const STUDY_TYPES = {
   FU: { label: "Follow-Up", color: "#10B981" },
   RT: { label: "Routine EEG", color: "#8B5CF6" },
   LT: { label: "Long-Term", color: "#6366F1" },
+  // Simulated (FLYCNS model output, not a recording). Set on import by src/sim-detect.js; never offered
+  // for live acquisition. Records carry sourceType "simulation" and nonClinical: true.
+  SIM: { label: "Simulation", color: "#F59E0B" },
 };
 
 // Deterministic chronological ordering of a subject's recordings (Subject Timeline +
@@ -1276,7 +1280,7 @@ const STUDY_TYPES = {
 // best-effort proxy, not the true acquisition order (which the de-identified date no longer
 // carries); a stored relative-day offset would restore that but needs the real dates at
 // import time.
-const STUDY_TYPE_ORDER = { BL: 0, PI: 1, FU: 2, RT: 3, LT: 4 };
+const STUDY_TYPE_ORDER = { BL: 0, PI: 1, FU: 2, RT: 3, LT: 4, SIM: 5 };
 function compareRecordChronology(a, b) {
   const d = (a.date || "").localeCompare(b.date || "");
   if (d !== 0) return d;
@@ -1695,6 +1699,7 @@ function parseEDFFile(arrayBuffer) {
         label,
         isAnnotation,
         physDim: readStr(offPhysDim + i * 8, 8),
+        transducer: readStr(offTrans + i * 80, 80), // kept so SIM files (transducer "SIMULATED …") are recognisable
         physMin: readFloat(offPhysMin + i * 8, 8),
         physMax: readFloat(offPhysMax + i * 8, 8),
         digMin:  readInt(offDigMin + i * 8, 8),
@@ -1778,7 +1783,7 @@ function parseEDFFile(arrayBuffer) {
       patientId, recordingId, startDate, startTime,
       numRecords, recordDuration, numSignals: dataSigs.length,
       totalDuration, sampleRate,
-      signals: dataSigs.map(s => ({ label: s.label, numSamples: s.numSamples, sampleRate: s.sampleRate, physDim: s.physDim })),
+      signals: dataSigs.map(s => ({ label: s.label, numSamples: s.numSamples, sampleRate: s.sampleRate, physDim: s.physDim, transducer: s.transducer })),
       channelData,
       channelLabels: dataSigs.map(s => s.label),
       edfAnnotations,  // EDF+ TAL annotations parsed from the file (may be empty)
@@ -4569,8 +4574,17 @@ function SpectrogramPanel({ edfData, sampleRate, epochStart, hpf, lpf, notch, on
     });
     return out;
   }, [edfData]);
+  // FLYCNS virtual electrodes ("ROI <neuropil>"): no scalp position, so they get their own scopes —
+  // all ROI channels averaged, or one ROI.
+  const roiChannels = useMemo(() => (edfData?.channelLabels || [])
+    .map((l, idx) => ({ label: String(l).trim(), idx })).filter(c => isRoiLabel(c.label)), [edfData]);
+  useEffect(() => { if (!electrodes.length && roiChannels.length && !String(scope).startsWith("roi")) setScope("roi-all"); },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [electrodes, roiChannels]);
 
   const scopeIndices = (sc) => {
+    if (sc === "roi-all") return roiChannels.map(c => c.idx);
+    if (String(sc).startsWith("roi:")) { const i = Number(String(sc).slice(4)); return roiChannels.some(c => c.idx === i) ? [i] : []; }
     if (sc === "global") return electrodes.map(e => e.idx);
     if (sc === "left" || sc === "right") { const H = sc === "left" ? "L" : "R"; return electrodes.filter(e => chHemisphere(e.elec) === H).map(e => e.idx); }
     return electrodes.filter(e => chLobe(e.elec) === sc).map(e => e.idx); // a lobe
@@ -4727,6 +4741,8 @@ function SpectrogramPanel({ edfData, sampleRate, epochStart, hpf, lpf, notch, on
           <option value="temporal">Temporal</option>
           <option value="parietal">Parietal</option>
           <option value="occipital">Occipital</option>
+          {roiChannels.length > 0 && <option value="roi-all">All ROI channels (avg)</option>}
+          {roiChannels.map(c => <option key={c.idx} value={`roi:${c.idx}`}>{c.label}</option>)}
         </select>
         {stftData?.nChannels != null && (
           <span style={{fontSize:9,color:"#556",fontFamily:"'IBM Plex Mono',monospace"}}>
@@ -5852,6 +5868,10 @@ function useEEGState(totalDuration = 600, edfData = null) {
     // 10-20 → classic banana; high-density / sparse / modern-named → adaptive banana; a file that
     // already stores derivations (or has no recognisable scalp leads) → as recorded.
     setMontage(recommendMontage(edfStructure(edfData)));
+    // SIM files (FLYCNS proxy signals in a.u.) open unfiltered: scalp-EEG band filters would ring on
+    // their fast transients and show oscillations that are not in the model. The user can still turn
+    // filters on.
+    if (detectSimulatedEdf({ signals: edfData.signals || [] }).simulated) { setHpf(0); setLpf(0); setNotch(0); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [edfData]);
 
@@ -7837,6 +7857,10 @@ function ExportModal({ records, onClose }) {
 // ── EDF Import Validation Pipeline ──
 // STANDARD_1020 defined in CONFIGURATION block at top of file
 function validateEDFImport(parsed, form) {
+  // SIM files (FLYCNS model output) are checked on their own terms: no 10-20 / channel-count / µV rules.
+  if (form?.studyType === SIM_STUDY_TYPE || detectSimulatedEdf({ signals: parsed?.signals || [] }).simulated) {
+    return validateSimImport(parsed);
+  }
   const errors = [], warnings = [], passed = [];
   // 1. Channel count
   const eegLabels = (parsed.channelLabels || []).filter(l => !/(ECG|EKG|EOG|EMG|EDF Annot)/i.test(l));
@@ -7976,11 +8000,13 @@ function IngestForm({ onClose, onIngest, setEdfFileStore, setAnnotationsMap, set
     const estRate = form.sampleRate || 256;
     const estDuration = Math.round(file.size / (estChannels * estRate * 2) / 60);
 
+    const simByName = detectSimulatedEdf({ filename: name });
     setFileInfo({
       name: name,
       size: sizeMB,
       isEdf: isEdf,
       estDuration: estDuration > 0 ? estDuration : 30,
+      simulated: simByName.simulated ? simByName : null,
     });
 
     // Auto-fill form from file info
@@ -8008,6 +8034,14 @@ function IngestForm({ onClose, onIngest, setEdfFileStore, setAnnotationsMap, set
         // EDF spec: bytes 236-244 = number of data records, 244-252 = duration of record
         // bytes 252-256 = number of signals
         const nSignals = parseInt(decoder.decode(header.slice(252, 256)).trim());
+        // SIM detection: transducer fields marked SIMULATED, or the FLYCNS-SIM file name.
+        const sim = detectSimulatedEdf({ filename: name, signals: readHeaderSignals(header) });
+        if (sim.simulated) {
+          setFileInfo(prev => ({...prev, simulated: sim}));
+          setForm(prev => ({...prev, studyType: SIM_STUDY_TYPE, sex: "", age: "",
+            subjectId: prev.subjectId || sim.suggestedSubjectId || "",
+            notes: prev.notes || SIM_NOTICE}));
+        }
         if (nSignals > 0 && nSignals < 200) {
           setForm(prev => ({...prev, channels: nSignals}));
           setFileInfo(prev => ({...prev, detectedChannels: nSignals}));
@@ -8046,8 +8080,9 @@ function IngestForm({ onClose, onIngest, setEdfFileStore, setAnnotationsMap, set
         const patientId = decoder.decode(header.slice(8, 88)).trim();
         if (patientId && patientId !== "X" && patientId.length > 0) {
           setFileInfo(prev => ({...prev, patientField: patientId}));
-          // Try to auto-detect sex/age from EDF+ patient field
-          const parsed = parseEdfPatientField(patientId);
+          // Try to auto-detect sex/age from EDF+ patient field — not for SIM files: there is no subject,
+          // and their "X X" subfields would otherwise put a stray sex code in the de-identified name.
+          const parsed = sim.simulated ? {} : parseEdfPatientField(patientId);
           if (parsed.sex) setForm(prev => ({...prev, sex: parsed.sex}));
           if (parsed.age != null) setForm(prev => ({...prev, age: String(parsed.age)}));
         }
@@ -8111,6 +8146,7 @@ function IngestForm({ onClose, onIngest, setEdfFileStore, setAnnotationsMap, set
       montage:form.montage,status:"pending",isTest:false,notes:form.notes,uploadedAt:new Date().toISOString(),
       sourceFile: selectedFile ? selectedFile.name : null,
       sourceType: initialSource?.attribution ? "public-dataset" : "import", nonClinical: false, // provenance: user-imported EDF, or a public dataset via the Dataset Browser
+      ...((fileInfo?.simulated || form.studyType === SIM_STUDY_TYPE) ? simRecordTags() : {}), // SIM: studyType SIM, sourceType "simulation", nonClinical
       ...(initialSource?.attribution ? { fileType: "real-public", sourceAttribution: initialSource.attribution } : {}),
       hasEdfData: !!selectedFile,
       pipelineVersion: PIPELINE_VERSION,
@@ -8232,6 +8268,12 @@ function IngestForm({ onClose, onIngest, setEdfFileStore, setAnnotationsMap, set
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"10px 16px",marginBottom:16}}>
       <div style={{gridColumn:"1/3"}}><label style={formLabel}>Internal Subject ID</label><SubjectIdInput value={form.subjectId} onChange={v=>setForm({...form,subjectId:v})}/></div>
       <div><label style={formLabel}>Study Type</label><select style={inputStyle} value={form.studyType} onChange={e=>setForm({...form,studyType:e.target.value})}>{Object.entries(STUDY_TYPES).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</select></div>
+      {fileInfo?.simulated && (
+        <div role="note" data-sim-import-notice style={{gridColumn:"1 / -1",padding:"8px 10px",border:"1px solid #F59E0B55",background:"#2a1d05",color:"#F59E0B",fontSize:11,lineHeight:1.5}}>
+          <b>SIMULATED recording detected.</b> {fileInfo.simulated.reasons.join("; ")}. It will be stored as study type Simulation,
+          tagged non-clinical, and checked with SIM rules instead of the scalp-EEG checks.
+        </div>
+      )}
       <div><label style={formLabel}>Sex</label><select style={inputStyle} value={form.sex} onChange={e=>setForm({...form,sex:e.target.value})}><option value="">—</option><option value="M">Male</option><option value="F">Female</option><option value="X">Other</option></select>{fileInfo?.patientField && form.sex && <span style={{fontSize:9,color:"#10B981",marginTop:2,display:"block"}}>detected from EDF</span>}</div>
       <div><label style={formLabel}>Age</label><input style={inputStyle} type="number" min={0} max={120} value={form.age} onChange={e=>setForm({...form,age:e.target.value})} placeholder="Years"/>{fileInfo?.patientField && form.age && <span style={{fontSize:9,color:"#10B981",marginTop:2,display:"block"}}>detected from EDF</span>}</div>
       <div><label style={formLabel}>Recording Date</label><input style={inputStyle} type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/></div>
@@ -8674,6 +8716,10 @@ function ReviewTab({ record, onClearReview, notesShownFilesRef, openTabs, setOpe
 
   return (
     <div style={{display:"flex",flexDirection:"column",flex:1,overflow:"hidden"}}>
+      {isSimRecord(record) && (
+        <div role="note" data-sim-banner style={{flexShrink:0,padding:"6px 16px",background:"#2a1d05",borderBottom:"1px solid #F59E0B55",
+          color:"#F59E0B",fontSize:11,fontWeight:700,letterSpacing:"0.03em",fontFamily:"'IBM Plex Mono', monospace"}}>{SIM_NOTICE}</div>
+      )}
       {/* Multi-file tabs — always visible */}
       {openTabs.length >= 1 && (
         <div style={{display:"flex",alignItems:"center",gap:0,padding:"0 16px",borderBottom:"1px solid #1a1a1a",background:"#080808",overflow:"hidden",flexShrink:0}}>
@@ -10608,7 +10654,7 @@ function AcquireTab() {
             <SubjectIdInput value={subjectId} onChange={setSubjectId}/></div>
           <div data-tut="Study Type: The recording paradigm — Baseline, Post-Injury, Follow-Up, Routine or Long-Term. It becomes part of the de-identified filename and drives compliance expectations."><div style={microLabel}>Study Type</div>
             <select value={studyType} onChange={e=>setStudyType(e.target.value)} style={selectStyle}>
-              {Object.entries(STUDY_TYPES).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}
+              {Object.entries(STUDY_TYPES).filter(([k])=>k!==SIM_STUDY_TYPE).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}
             </select></div>
           {subjectId && (
             <div data-tut="File preview: The PHI-free filename this session will be saved as — SUBJECT-SEX/AGE-TYPE-HASH-DATE-SEQ.edf. The date is generalized to the year per HIPAA Safe Harbor." style={{padding:"6px 12px",background:"#0a0a0a",border:"1px solid #1a3040",borderRadius:0,fontFamily:"'IBM Plex Mono', monospace",fontSize:11,color:"#7ec8d9"}}>
