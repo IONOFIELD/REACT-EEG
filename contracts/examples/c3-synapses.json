@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "assets/2",
+  "truncated": false,
+  "synapses": [
+    {
+      "pre": 10007,
+      "post": 10010,
+      "xyz": [
+        12.5,
+        40.1,
+        -3.2
+      ],
+      "roi": "GNG",
+      "nt": "acetylcholine"
+    }
+  ]
+}

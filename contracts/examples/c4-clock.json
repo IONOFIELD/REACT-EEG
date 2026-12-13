@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "sim-clock/1",
+  "tSec": 0.215,
+  "playing": true,
+  "rate": 0.25,
+  "source": "trace",
+  "seq": 17,
+  "jobId": "job_7f3a9c21"
+}

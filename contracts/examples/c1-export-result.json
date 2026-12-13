@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "sim-job/1",
+  "edf": "C:/Users/x/Documents/REACT-EEG/data/SIM/FLYCNS-SIM-1A2B3C-20260101-001.edf",
+  "spikesH5": "C:/Users/x/Documents/REACT-EEG/data/SIM/FLYCNS-SIM-1A2B3C-20260101-001.spikes.h5",
+  "sidecar": "C:/Users/x/Documents/REACT-EEG/data/SIM/FLYCNS-SIM-1A2B3C-20260101-001.sim.json"
+}

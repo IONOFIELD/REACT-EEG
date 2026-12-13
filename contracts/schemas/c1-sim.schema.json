@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ionofield.github.io/react-eeg/contracts/c1-sim.schema.json",
+  "title": "C1 sim jobs (flysim-svc)",
+  "description": "Payloads of the flysim-svc job API. SPDX-License-Identifier: AGPL-3.0-or-later. The binary spike stream (GET /v1/sim/jobs/{id}/spikes) is not JSON; its layout is in contracts/INTERFACES.md.",
+  "$defs": {
+    "bodyId": {
+      "description": "MaleCNS v1.0 bodyId. Integer; may exceed 2^32, so JS clients must not store it in a uint32.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "jobRequest": {
+      "description": "POST /v1/sim/jobs. Times are ms from the start of the run (t = 0).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "protocol", "durationMs", "seed", "dtMs"],
+      "properties": {
+        "schemaVersion": { "const": "sim-job/1" },
+        "protocol": {
+          "description": "loom | sound | taste use the stimulated cell types FLYCNS defines in flycns/protocols.py and flycns/graph.py. custom requires stimulus.types.",
+          "enum": ["loom", "sound", "taste", "custom"]
+        },
+        "stimulus": { "$ref": "#/$defs/stimulus" },
+        "silence": {
+          "description": "Cells to silence. FLYCNS has no silencing API; the service applies this by dropping the cells' outgoing edges before the model is built (an input change, not a model-file change), and records it.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bodyIds": { "type": "array", "items": { "$ref": "#/$defs/bodyId" }, "uniqueItems": true },
+            "types": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+          }
+        },
+        "durationMs": { "type": "number", "exclusiveMinimum": 0, "maximum": 600000 },
+        "seed": { "type": "integer", "minimum": 0 },
+        "dtMs": {
+          "description": "FLYCNS reads dt from FLYCNS_DT_MS at import, so each distinct dt needs its own worker process.",
+          "enum": [0.1, 0.05]
+        },
+        "record": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": { "enum": ["all", "roi", "bodyIds"] },
+            "roi": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+            "bodyIds": { "type": "array", "items": { "$ref": "#/$defs/bodyId" }, "uniqueItems": true }
+          },
+          "allOf": [
+            { "if": { "properties": { "mode": { "const": "roi" } } }, "then": { "required": ["roi"], "properties": { "roi": { "type": "array", "minItems": 1 } } } },
+            { "if": { "properties": { "mode": { "const": "bodyIds" } } }, "then": { "required": ["bodyIds"], "properties": { "bodyIds": { "type": "array", "minItems": 1 } } } }
+          ]
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "protocol": { "const": "custom" } } }, "then": { "required": ["stimulus"], "properties": { "stimulus": true } } }
+      ]
+    },
+    "stimulus": {
+      "description": "Poisson drive. onMs/offMs are absolute times (ms from t = 0), not durations; the service rejects offMs > durationMs. FLYCNS's CNSModel selects stimulated cells by exact cell-type name, so types is the supported selector. bodyIds is reserved: the service answers 422 until a per-cell stimulus path exists that does not edit frozen model files.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rateHz", "onMs", "offMs"],
+      "properties": {
+        "types": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "minItems": 1 },
+        "bodyIds": { "type": "array", "items": { "$ref": "#/$defs/bodyId" }, "uniqueItems": true, "minItems": 1 },
+        "rateHz": { "type": "number", "minimum": 0, "maximum": 1000 },
+        "onMs": { "type": "number", "minimum": 0 },
+        "offMs": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "anyOf": [ { "required": ["types"], "properties": { "types": true } }, { "required": ["bodyIds"], "properties": { "bodyIds": true } } ]
+    },
+    "jobAccepted": {
+      "description": "202 response to POST /v1/sim/jobs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "jobId"],
+      "properties": {
+        "schemaVersion": { "const": "sim-job/1" },
+        "jobId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{6,64}$" }
+      }
+    },
+    "jobStatus": {
+      "description": "GET /v1/sim/jobs/{id}.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "jobId", "state", "progress", "error"],
+      "properties": {
+        "schemaVersion": { "const": "sim-job/1" },
+        "jobId": { "type": "string" },
+        "state": { "enum": ["queued", "running", "done", "error", "cancelled"] },
+        "progress": { "type": "number", "minimum": 0, "maximum": 1 },
+        "simulatedMs": { "type": "number", "minimum": 0 },
+        "error": { "type": ["string", "null"] }
+      }
+    },
+    "unit": {
+      "description": "One element of GET /v1/sim/jobs/{id}/units. unitIndex is the index used in the binary spike stream. somaIndex is the row in C3 somata.bin, whose rows are sorted by bodyId ascending; it is null for a cell with no finite soma position, because somata.bin omits those cells.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unitIndex", "bodyId", "type", "superclass", "side", "primaryRoi", "stimulated", "silenced", "somaIndex"],
+      "properties": {
+        "unitIndex": { "type": "integer", "minimum": 0 },
+        "bodyId": { "$ref": "#/$defs/bodyId" },
+        "type": { "type": ["string", "null"] },
+        "superclass": { "type": ["string", "null"] },
+        "side": { "enum": ["L", "R", "M", null], "description": "From the MaleCNS somaSide column." },
+        "primaryRoi": { "type": ["string", "null"], "description": "dominant_roi from data/roi_membership.parquet." },
+        "stimulated": { "type": "boolean" },
+        "silenced": { "type": "boolean" },
+        "somaIndex": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "units": { "type": "array", "items": { "$ref": "#/$defs/unit" } },
+    "exportResult": {
+      "description": "Response to POST /v1/sim/jobs/{id}/export. Paths are local to the machine running the service.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "edf", "spikesH5", "sidecar"],
+      "properties": {
+        "schemaVersion": { "const": "sim-job/1" },
+        "edf": { "type": "string", "pattern": "\\.edf$" },
+        "spikesH5": { "type": "string", "pattern": "\\.h5$" },
+        "sidecar": { "type": "string", "pattern": "\\.json$" }
+      }
+    },
+    "embedRequest": {
+      "description": "C1-ml: POST /v1/embed on react-eeg-ml.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "edfPath", "model", "revision", "windowSec", "strideSec"],
+      "properties": {
+        "schemaVersion": { "const": "embed/1" },
+        "edfPath": { "type": "string", "minLength": 1 },
+        "model": { "enum": ["xtiny", "tiny", "small", "base"] },
+        "revision": { "type": "string", "minLength": 1, "description": "Hugging Face commit or tag of the weights. Pin it; never 'main'." },
+        "windowSec": { "const": 8 },
+        "strideSec": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 }
+      }
+    },
+    "embedResponse": {
+      "description": "C1-ml response. embeddings[i] belongs to windows[i].",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "embeddings", "windows", "channelsUsed", "channelsSkipped", "provenance"],
+      "properties": {
+        "schemaVersion": { "const": "embed/1" },
+        "embeddings": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 1 } },
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["t0", "t1"],
+            "properties": { "t0": { "type": "number", "minimum": 0 }, "t1": { "type": "number", "minimum": 0 } }
+          }
+        },
+        "channelsUsed": { "type": "array", "items": { "type": "string" } },
+        "channelsSkipped": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["label", "reason"],
+            "properties": { "label": { "type": "string" }, "reason": { "type": "string" } }
+          }
+        },
+        "provenance": {
+          "type": "object",
+          "required": ["model", "revision", "weightsLicense", "pipelineVersion"],
+          "properties": {
+            "model": { "type": "string" },
+            "revision": { "type": "string" },
+            "weightsLicense": { "type": "string" },
+            "pipelineVersion": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

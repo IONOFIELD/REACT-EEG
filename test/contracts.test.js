@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Jayson Leach
+// Contract checks (M0), JS side. Same cases as contracts/tests/test_contracts.py, run with Ajv so
+// the browser-side consumers (sim-client, sim-clock, connectome3d) and the Python services agree on
+// one set of schemas. These are JSON shape checks only: no signal data, real or synthetic.
+import { describe, it, expect } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import Ajv2020 from "ajv/dist/2020.js";
+
+const root = new URL("../contracts/", import.meta.url);
+const readJson = (rel) => JSON.parse(readFileSync(new URL(rel, root), "utf8"));
+const schemaFiles = readdirSync(new URL("schemas/", root)).filter((f) => f.endsWith(".json"));
+const index = readJson("examples/index.json");
+
+function compile(schemaFile, def) {
+  const ajv = new Ajv2020({ strict: true, allErrors: true });
+  const schema = readJson(`schemas/${schemaFile}`);
+  ajv.addSchema(schema, schemaFile);
+  return def ? ajv.getSchema(`${schemaFile}#/$defs/${def}`) : ajv.getSchema(schemaFile);
+}
+
+describe("contracts: schemas compile in strict mode", () => {
+  for (const f of schemaFiles) it(f, () => expect(compile(f)).toBeTypeOf("function"));
+});
+
+describe("contracts: every example validates", () => {
+  it("index lists every example on disk", () => {
+    const onDisk = readdirSync(new URL("examples/", root)).filter((f) => f.endsWith(".json") && f !== "index.json");
+    expect(new Set(index.map((e) => e.example))).toEqual(new Set(onDisk));
+  });
+  for (const e of index) {
+    it(e.example, () => {
+      const v = compile(e.schema, e.def);
+      const ok = v(readJson(`examples/${e.example}`));
+      expect(v.errors ?? []).toEqual([]);
+      expect(ok).toBe(true);
+    });
+  }
+});
+
+const BAD = [
+  ["c1-sim.schema.json", "jobRequest", "c1-job-request.json", (d) => { d.schemaVersion = "sim-job/2"; }, "unknown version"],
+  ["c1-sim.schema.json", "jobRequest", "c1-job-request.json", (d) => { delete d.stimulus; }, "custom without stimulus"],
+  ["c1-sim.schema.json", "jobRequest", "c1-job-request.json", (d) => { d.dtMs = 0.2; }, "dt FLYCNS never ran"],
+  ["c1-sim.schema.json", "jobRequest", "c1-job-request.json", (d) => { delete d.stimulus.types; }, "stimulus selects nothing"],
+  ["c1-sim.schema.json", "jobRequest", "c1-job-request.json", (d) => { delete d.record.roi; }, "roi mode without rois"],
+  ["c1-sim.schema.json", "jobStatus", "c1-job-status.json", (d) => { d.progress = 1.5; }, "progress > 1"],
+  ["c1-sim.schema.json", "units", "c1-units.json", (d) => { delete d[0].somaIndex; }, "unit without somaIndex"],
+  ["c1-sim.schema.json", "embedRequest", "c1ml-embed-request.json", (d) => { d.windowSec = 10; }, "UBM windows are 8 s"],
+  ["c2-sim-sidecar.schema.json", null, "c2-sim-sidecar.json", (d) => { d.simulation.kind = "RECORDED"; }, "not marked SIMULATED"],
+  ["c2-sim-sidecar.schema.json", null, "c2-sim-sidecar.json", (d) => { delete d.simulation.notice; }, "no proxy notice"],
+  ["c2-sim-sidecar.schema.json", null, "c2-sim-sidecar.json", (d) => { d.simulation.channels[0].label = "GNG"; }, "label without ROI prefix"],
+  ["c2-sim-sidecar.schema.json", null, "c2-sim-sidecar.json", (d) => { d.simulation.channels[0].label = "ROI ABCDEFGHIJKLM"; }, "label over 16 chars"],
+  ["c3-assets.schema.json", "manifest", "c3-manifest.json", (d) => { d.transform.scale = 0.004; }, "wrong voxel size"],
+  ["c3-assets.schema.json", "manifest", "c3-manifest.json", (d) => { d.somata.blocks[1].dtype = "float64"; }, "dtype not allowed"],
+  ["c3-assets.schema.json", "manifest", "c3-manifest.json", (d) => { d.schemaVersion = "assets/1"; }, "old assets/1 version"],
+  ["c3-assets.schema.json", "manifest", "c3-manifest.json", (d) => { d.dataManifestDigest = d.assetsManifestDigest; delete d.assetsManifestDigest; }, "old digest name"],
+  ["c3-assets.schema.json", "manifest", "c3-manifest.json", (d) => { d.transform.axes = "+x+y+z"; }, "other axis order"],
+  ["c3-assets.schema.json", "manifest", "c3-manifest.json", (d) => { delete d.transform.check; }, "transform without check point"],
+  ["c3-assets.schema.json", "synapses", "c3-synapses.json", (d) => { d.schemaVersion = "assets/1"; }, "synapses at assets/1"],
+  ["c4-sim-clock.schema.json", null, "c4-clock.json", (d) => { d.source = "both"; }, "unknown source"],
+  ["c4-sim-clock.schema.json", null, "c4-clock.json", (d) => { delete d.seq; }, "no seq"],
+];
+
+describe("contracts: known-bad payloads are rejected", () => {
+  for (const [schema, def, ex, mutate, why] of BAD) {
+    it(why, () => {
+      const d = structuredClone(readJson(`examples/${ex}`));
+      mutate(d);
+      expect(compile(schema, def)(d)).toBe(false);
+    });
+  }
+});
+
+// ── C3 arithmetic JSON Schema cannot express (same rules as contracts/tests/test_contracts.py) ──
+const DTYPE_BYTES = { float32: 4, uint8: 1, uint16: 2, uint32: 4, uint64: 8, int32: 4 };
+const AXIS = { x: 0, y: 1, z: 2 };
+const WANT = { xyz: ["float32", 3], bodyId: ["uint64", 1], superclassIdx: ["uint8", 1] };
+
+function somataProblems(manifest) {
+  const som = manifest.somata, out = [];
+  const spans = som.blocks.map((b) => {
+    const size = DTYPE_BYTES[b.dtype];
+    if (b.offset % size) out.push(`${b.name} offset ${b.offset} not aligned to ${size}`);
+    const [dt, comp] = WANT[b.name];
+    if (b.dtype !== dt || b.components !== comp) out.push(`${b.name} must be ${dt}×${comp}`);
+    return [b.offset, b.offset + b.count * b.components * size, b.name];
+  }).sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < spans.length; i++) if (spans[i][0] < spans[i - 1][1]) out.push(`${spans[i - 1][2]} and ${spans[i][2]} overlap`);
+  const end = spans.length ? spans[spans.length - 1][1] : 0;
+  if (som.bytes < end) out.push(`bytes ${som.bytes} < end of last block ${end}`);
+  if (new Set(som.blocks.map((b) => b.count)).size !== 1) out.push("blocks disagree on N");
+  return out;
+}
+
+// scene_um = axes(voxel * scale) - offset; offset in scene µm, applied after the permutation.
+function toScene(voxel, t) {
+  const um = voxel.map((v) => v * t.scale);
+  return [0, 2, 4].map((i, k) => (t.axes[i] === "+" ? 1 : -1) * um[AXIS[t.axes[i + 1]]] - t.offset[k]);
+}
+
+function transformProblems(manifest) {
+  const t = manifest.transform, got = toScene(t.check.voxel, t);
+  return got.some((v, i) => Math.abs(v - t.check.sceneUm[i]) > 1e-6) ? [`check.sceneUm != ${got}`] : [];
+}
+
+describe("contracts: C3 arithmetic cross-checks", () => {
+  const m = () => structuredClone(readJson("examples/c3-manifest.json"));
+  it("example somata layout fits, aligns, does not overlap", () => expect(somataProblems(m())).toEqual([]));
+  it("example transform check point matches the formula", () => expect(transformProblems(m())).toEqual([]));
+  it("hand-worked point", () => {
+    const got = toScene([50000, 30000, 20000], { scale: 0.008, axes: "+x-z+y", offset: [300, 200, 150] });
+    [100, -360, 90].forEach((v, i) => expect(got[i]).toBeCloseTo(v, 9));
+  });
+  const BAD_LAYOUT = [
+    [(d) => { d.somata.bytes = 32; }, "< end of last block"],
+    [(d) => { d.somata.blocks[1].offset = 28; }, "not aligned"],
+    [(d) => { d.somata.blocks[2].offset = 30; }, "overlap"],
+    [(d) => { d.somata.blocks[2].count = 3; }, "disagree on N"],
+    [(d) => { d.somata.blocks[1].dtype = "uint32"; }, "must be"],
+  ];
+  for (const [mutate, msg] of BAD_LAYOUT) {
+    it(`catches: ${msg}`, () => { const d = m(); mutate(d); expect(somataProblems(d).some((p) => p.includes(msg))).toBe(true); });
+  }
+  const BAD_T = [
+    (t) => { t.offset = [150, 200, 300]; },
+    (t) => { t.check.sceneUm = [100, 360, 90]; },
+    (t) => { t.check.sceneUm = [-200, -560, -60]; },
+  ];
+  BAD_T.forEach((mutate, i) => it(`catches bad transform check #${i + 1}`, () => { const d = m(); mutate(d.transform); expect(transformProblems(d).length).toBe(1); }));
+});

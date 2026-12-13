@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ionofield.github.io/react-eeg/contracts/c4-sim-clock.schema.json",
+  "title": "C4 time-sync bus (src/sim-clock.js)",
+  "description": "One clock message, published by the trace view or the 3D view. A view ignores messages whose source is itself. seq is per-source and increases by 1 per publish, so a late message can be dropped. SPDX-License-Identifier: AGPL-3.0-or-later.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "tSec", "playing", "rate", "source", "seq"],
+  "properties": {
+    "schemaVersion": { "const": "sim-clock/1" },
+    "tSec": { "type": "number", "minimum": 0, "description": "Seconds from the start of the recording (EDF t = 0 = sim t = 0)." },
+    "playing": { "type": "boolean" },
+    "rate": { "type": "number", "exclusiveMinimum": 0, "maximum": 16, "description": "Playback speed; 1 = real time." },
+    "source": { "enum": ["trace", "3d"] },
+    "seq": { "type": "integer", "minimum": 0 },
+    "jobId": { "type": ["string", "null"] }
+  }
+}

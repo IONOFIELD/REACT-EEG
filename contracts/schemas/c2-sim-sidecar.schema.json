@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ionofield.github.io/react-eeg/contracts/c2-sim-sidecar.schema.json",
+  "title": "C2 SIM sidecar",
+  "description": "The JSON sidecar written next to a simulated (SIM) EDF+. Its envelope is the one src/sidecar.js buildAnnotationSidecar() builds, so parseAnnotationSidecar() reads its annotations unchanged; `simulation` is the extension. SPDX-License-Identifier: AGPL-3.0-or-later.",
+  "type": "object",
+  "required": ["schemaVersion", "pipelineVersion", "appVersion", "sourceFilename", "exportedAt", "annotationCount", "annotations", "simulation"],
+  "properties": {
+    "schemaVersion": { "type": "string", "pattern": "^v\\d+\\.\\d+$", "description": "REACT SCHEMA_VERSION (src/version.js)." },
+    "pipelineVersion": { "type": "string", "pattern": "^react-pipeline-\\d+\\.\\d+\\.\\d+$" },
+    "appVersion": { "type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+$" },
+    "sourceFilename": { "type": "string", "pattern": "\\.edf$" },
+    "exportedAt": { "type": "string", "description": "ISO-8601 UTC timestamp." },
+    "annotationCount": { "type": "integer", "minimum": 0 },
+    "annotations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["time", "duration", "type", "code", "text", "channel"],
+        "properties": {
+          "time": { "type": "number", "minimum": 0 },
+          "duration": { "type": "number", "minimum": 0 },
+          "type": { "const": "Note" },
+          "code": { "const": "NOTE" },
+          "text": { "type": "string", "minLength": 1 },
+          "channel": { "const": -1 }
+        }
+      }
+    },
+    "simulation": { "$ref": "#/$defs/simulation" }
+  },
+  "$defs": {
+    "simulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["simSchemaVersion", "kind", "engine", "exporter", "flycnsSha", "modelHash", "dataset", "dataManifestDigest",
+                   "seed", "dtMs", "durationSec", "protocol", "stimulus", "silence", "signalModel", "signalParams",
+                   "sampleRateHz", "channels", "spikesFile", "recordedUnits", "licenses", "notice"],
+      "properties": {
+        "simSchemaVersion": { "const": "sim-sidecar/1" },
+        "kind": { "const": "SIMULATED" },
+        "engine": { "const": "flycns/brian2" },
+        "exporter": {
+          "type": "object", "additionalProperties": false, "required": ["name", "version"],
+          "properties": { "name": { "const": "flysim-svc/export" }, "version": { "type": "string" } }
+        },
+        "flycnsSha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "modelHash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "flycns registry.model_state()['hash']." },
+        "dataset": { "const": "male-cns:v1.0" },
+        "dataManifestDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of FLYCNS data/MANIFEST.json at flycnsSha, with CRLF normalised to LF: the value FLYCNS registry.model_state()['files']['data/MANIFEST.json'] reports (registry._content_hash), so Windows and Linux checkouts agree. Not the fly-assets manifest; that is C3 assetsManifestDigest." },
+        "seed": { "type": "integer", "minimum": 0 },
+        "dtMs": { "enum": [0.1, 0.05] },
+        "durationSec": { "type": "number", "exclusiveMinimum": 0 },
+        "protocol": { "enum": ["loom", "sound", "taste", "custom"] },
+        "stimulus": {
+          "description": "The C1 stimulus block as run.",
+          "type": "object",
+          "required": ["rateHz", "onMs", "offMs"],
+          "properties": {
+            "types": { "type": "array", "items": { "type": "string" } },
+            "bodyIds": { "type": "array", "items": { "type": "integer" } },
+            "rateHz": { "type": "number", "minimum": 0 },
+            "onMs": { "type": "number", "minimum": 0 },
+            "offMs": { "type": "number", "minimum": 0 }
+          }
+        },
+        "silence": {
+          "type": ["object", "null"],
+          "properties": {
+            "types": { "type": "array", "items": { "type": "string" } },
+            "bodyIds": { "type": "array", "items": { "type": "integer" } }
+          }
+        },
+        "signalModel": { "enum": ["roi-rate-alpha/1", "roi-psp-proxy/1"] },
+        "signalParams": {
+          "type": "object",
+          "description": "Every parameter the signal model used, so the trace can be recomputed from spikes.h5.",
+          "required": ["tauMs", "side", "weighting", "simRateHz", "antiAlias"],
+          "properties": {
+            "tauMs": { "type": "number", "exclusiveMinimum": 0 },
+            "side": { "enum": ["pre", "post"] },
+            "weighting": { "enum": ["synapses", "fraction"] },
+            "simRateHz": { "type": "number", "exclusiveMinimum": 0 },
+            "antiAlias": { "type": "string" }
+          }
+        },
+        "sampleRateHz": { "type": "integer", "minimum": 1 },
+        "paddedSamples": { "type": "integer", "minimum": 0, "description": "Zero samples appended to fill the last 1-s EDF record." },
+        "channels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "roi", "unit", "nNeurons", "nSynapses", "physicalMin", "physicalMax"],
+            "properties": {
+              "label": { "type": "string", "pattern": "^ROI ", "maxLength": 16 },
+              "roi": { "type": "string", "minLength": 1, "description": "Full neuPrint ROI name; label may be abbreviated to fit EDF's 16 characters." },
+              "unit": { "type": "string", "maxLength": 8 },
+              "nNeurons": { "type": "integer", "minimum": 0, "description": "Recorded neurons with at least one synapse on the chosen side in this ROI." },
+              "nSynapses": { "type": "integer", "minimum": 0, "description": "Their synapses in this ROI on the chosen side." },
+              "physicalMin": { "type": "number" },
+              "physicalMax": { "type": "number" }
+            }
+          }
+        },
+        "spikesFile": { "type": "string", "pattern": "\\.h5$" },
+        "recordedUnits": {
+          "type": "object", "additionalProperties": false, "required": ["n", "mode", "missingRoiData"],
+          "properties": {
+            "n": { "type": "integer", "minimum": 0 },
+            "mode": { "enum": ["all", "roi", "bodyIds"] },
+            "missingRoiData": { "type": "integer", "minimum": 0, "description": "Recorded units with no ROI synapse counts; they add nothing to any trace." }
+          }
+        },
+        "licenses": {
+          "type": "object",
+          "required": ["connectome"],
+          "properties": {
+            "connectome": { "type": "string", "minLength": 1 },
+            "flycns": { "type": "string" }
+          }
+        },
+        "notice": { "type": "string", "minLength": 1, "description": "Plain statement that the signal is a model proxy, not a recording or a biophysical LFP." }
+      }
+    }
+  }
+}

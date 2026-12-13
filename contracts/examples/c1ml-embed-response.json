@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "embed/1",
+  "embeddings": [
+    [
+      0.1,
+      -0.2,
+      0.3
+    ]
+  ],
+  "windows": [
+    {
+      "t0": 0,
+      "t1": 8
+    }
+  ],
+  "channelsUsed": [
+    "Fp1",
+    "Fp2"
+  ],
+  "channelsSkipped": [
+    {
+      "label": "EKG",
+      "reason": "no MNI305 position"
+    }
+  ],
+  "provenance": {
+    "model": "facebook/universal-brain-small",
+    "revision": "0123abcd",
+    "weightsLicense": "CC BY-NC 4.0",
+    "pipelineVersion": "react-pipeline-1.0.0"
+  }
+}
