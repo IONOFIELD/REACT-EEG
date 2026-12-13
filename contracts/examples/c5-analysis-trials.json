@@ -11,7 +11,7 @@
   "computedAt": "2026-12-13T14:00:00Z",
   "trials": {
     "nTrials": 3,
-    "onsetsMs": [300, 960, 1620],
+    "onsetsMs": [300, 660, 1020],
     "preMs": 100,
     "postMs": 200,
     "psth": {

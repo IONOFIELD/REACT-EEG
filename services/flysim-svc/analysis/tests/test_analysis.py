@@ -116,7 +116,7 @@ def test_rejects_baseline_after_onset():
 
 
 # ── trial-aligned (C5 trials) ──────────────────────────────────────────────────────────────────
-ONSETS = [300.0, 960.0, 1620.0]                        # loom_protocol schedule: 300 ms gap, 60 ms burst, 300 ms tail
+ONSETS = [300.0, 960.0, 1620.0]                        # arbitrary well-separated onsets (not loom_protocol spacing)
 UNITS3 = pd.DataFrame({"bodyId": [1, 2, 3], "type": ["LC4", "GF", "X"], "superclass": ["v", "d", "c"],
                        "primaryRoi": ["LO(R)", "GNG", "GNG"], "stimulated": [True, False, False]})
 
