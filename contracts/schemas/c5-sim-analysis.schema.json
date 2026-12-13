@@ -35,7 +35,7 @@
       "properties": {
         "grouping": { "$ref": "#/$defs/grouping" },
         "binMs": { "type": "number", "exclusiveMinimum": 0 },
-        "tStartMs": { "type": "number", "minimum": 0 },
+        "tStartMs": { "type": "number", "description": "ms from t = 0 (whole-run psth, >= 0) or from trial onset (trials.psth, = -preMs)." },
         "nBins": { "type": "integer", "minimum": 1 },
         "baselineMs": { "$ref": "#/$defs/window" },
         "groups": {
@@ -61,7 +61,7 @@
       "required": ["grouping", "rule", "stimulusOnMs", "groups"],
       "properties": {
         "grouping": { "$ref": "#/$defs/grouping" },
-        "stimulusOnMs": { "type": "number", "minimum": 0 },
+        "stimulusOnMs": { "type": "number", "minimum": 0, "description": "Onset the latency is measured from: absolute ms for the whole-run latency; 0 inside trials, where times are relative to each trial's onset." },
         "rule": {
           "type": "object",
           "additionalProperties": false,
@@ -90,6 +90,20 @@
       }
     },
 
+    "trials": {
+      "description": "Trial-aligned view of a multi-trial stimulus (sidecar stimulus.trials with 2 or more entries). Spikes are cut into windows [onset - preMs, onset + postMs) around each trial onset and pooled; rate = spikes / (nUnits * nTrials * binMs/1000). Times inside psth and latency are ms from trial onset.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nTrials", "onsetsMs", "preMs", "postMs", "psth", "latency"],
+      "properties": {
+        "nTrials": { "type": "integer", "minimum": 2 },
+        "onsetsMs": { "type": "array", "items": { "type": "number", "minimum": 0 }, "description": "Absolute onset of each trial, ascending." },
+        "preMs": { "type": "number", "minimum": 0 },
+        "postMs": { "type": "number", "exclusiveMinimum": 0 },
+        "psth": { "$ref": "#/$defs/psth" },
+        "latency": { "$ref": "#/$defs/latency" }
+      }
+    },
     "cascade": {
       "description": "Active subgraph: stimulated cells at hop 0; a cell's hop = shortest path (in edges) from any stimulated cell among active cells. Every edge endpoint is a node.",
       "type": "object",
@@ -168,7 +182,8 @@
         "psth": { "$ref": "#/$defs/psth" },
         "latency": { "$ref": "#/$defs/latency" },
         "cascade": { "$ref": "#/$defs/cascade" },
-        "population": { "$ref": "#/$defs/population" }
+        "population": { "$ref": "#/$defs/population" },
+        "trials": { "$ref": "#/$defs/trials" }
       }
     },
 

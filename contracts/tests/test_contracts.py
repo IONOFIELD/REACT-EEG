@@ -67,6 +67,13 @@ BAD = [
     ("c3-assets.schema.json", "synapses", "c3-synapses.json", lambda d: d.update(schemaVersion="assets/1"), "synapses at assets/1"),
     ("c4-sim-clock.schema.json", None, "c4-clock.json", lambda d: d.update(source="both"), "unknown source"),
     ("c4-sim-clock.schema.json", None, "c4-clock.json", lambda d: d.pop("seq"), "no seq"),
+    ("c1-sim.schema.json", "jobRequest", "c1-job-request-loom.json", lambda d: d["stimulus"]["trials"].append({"onMs": 1}), "trial without offMs"),
+    ("c1-sim.schema.json", "jobRequest", "c1-job-request-loom.json", lambda d: d["stimulus"].update(trials=[]), "empty trials"),
+    ("c1-sim.schema.json", "jobRequest", "c1-job-request-loom.json", lambda d: d["stimulus"]["schedule"].pop("source"), "schedule without source"),
+    ("c1-sim.schema.json", "jobStatus", "c1-job-status.json", lambda d: d["provenance"].update(modelHash="abc"), "short model hash"),
+    ("c1-sim.schema.json", "exportRequest", "c1-export-request.json", lambda d: d.pop("reactVersions"), "export without versions"),
+    ("c1-sim.schema.json", "exportRequest", "c1-export-request.json", lambda d: d["roiSynapses"][0].update(pre=-1), "negative synapse count"),
+    ("c1-sim.schema.json", "exportRequest", "c1-export-request.json", lambda d: d.update(roiSynapses=[]), "empty roiSynapses"),
 ]
 
 
@@ -166,17 +173,57 @@ C5 = "c5-sim-analysis.schema.json"
 BUNDLE_REQUIRED = {"edf", "spikes-h5", "spikes-bin", "units", "sidecar"}
 
 
+def stimulus_problems(stim, duration_ms=None):
+    """Trials in order, non-overlapping, each on < off, first trial = onMs/offMs, last off <= duration."""
+    out = []
+    trials = stim.get("trials")
+    if not trials:
+        return out
+    if (trials[0]["onMs"], trials[0]["offMs"]) != (stim["onMs"], stim["offMs"]):
+        out.append("trials[0] differs from onMs/offMs")
+    for i, t in enumerate(trials):
+        if t["onMs"] >= t["offMs"]:
+            out.append(f"trial {i} on >= off")
+        if i and t["onMs"] < trials[i - 1]["offMs"]:
+            out.append(f"trial {i} overlaps or precedes trial {i - 1}")
+    if duration_ms is not None and trials[-1]["offMs"] > duration_ms:
+        out.append("last trial ends after durationMs")
+    return out
+
+
+def _psth_problems(p, label="psth"):
+    out = []
+    if p["baselineMs"][0] >= p["baselineMs"][1]:
+        out.append(f"{label} baseline start >= end")
+    for g in p["groups"]:
+        if len(g["rateHz"]) != p["nBins"]:
+            out.append(f"{label} group {g['key']} has {len(g['rateHz'])} bins, nBins {p['nBins']}")
+    if len({g["key"] for g in p["groups"]}) != len(p["groups"]):
+        out.append(f"{label} group keys repeat")
+    return out
+
+
 def analysis_problems(a):
     out = []
     p = a.get("psth")
     if p:
-        if p["baselineMs"][0] >= p["baselineMs"][1]:
-            out.append("psth baseline start >= end")
-        for g in p["groups"]:
-            if len(g["rateHz"]) != p["nBins"]:
-                out.append(f"psth group {g['key']} has {len(g['rateHz'])} bins, nBins {p['nBins']}")
-        if len({g["key"] for g in p["groups"]}) != len(p["groups"]):
-            out.append("psth group keys repeat")
+        out += _psth_problems(p)
+        if p["tStartMs"] < 0:
+            out.append("whole-run psth starts before t = 0")
+    tr = a.get("trials")
+    if tr:
+        tp = tr["psth"]
+        out += _psth_problems(tp, "trials psth")
+        if len(tr["onsetsMs"]) != tr["nTrials"]:
+            out.append("onsetsMs length != nTrials")
+        if any(b <= a_ for a_, b in zip(tr["onsetsMs"], tr["onsetsMs"][1:])):
+            out.append("trial onsets not ascending")
+        if abs(tp["tStartMs"] + tr["preMs"]) > 1e-9:
+            out.append("trials psth tStartMs != -preMs")
+        if abs(tp["nBins"] * tp["binMs"] - (tr["preMs"] + tr["postMs"])) > 1e-6:
+            out.append("trials psth bins do not cover preMs + postMs")
+        if tr["latency"]["stimulusOnMs"] != 0:
+            out.append("trials latency is not measured from onset 0")
     lat = a.get("latency")
     if lat and lat["rule"]["baselineMs"][0] >= lat["rule"]["baselineMs"][1]:
         out.append("latency baseline start >= end")
@@ -244,6 +291,26 @@ def test_c5_examples_arithmetic():
     assert analysis_problems(example("c5-analysis.json")) == []
     assert checks_problems(example("c5-checks.json")) == []
     assert bundle_problems(example("c5-bundle.json")) == []
+    assert analysis_problems(example("c5-analysis-trials.json")) == []
+
+
+def test_stimulus_trials_arithmetic():
+    loom = example("c1-job-request-loom.json")
+    assert stimulus_problems(loom["stimulus"], loom["durationMs"]) == []
+    assert stimulus_problems(example("c2-sim-sidecar.json")["simulation"]["stimulus"]) == []
+
+
+@pytest.mark.parametrize("mutate,msg", [
+    (lambda s: s["trials"][0].update(onMs=310), "trials[0] differs"),
+    (lambda s: s["trials"][1].update(onMs=350), "overlaps"),
+    (lambda s: s["trials"].reverse(), "overlaps"),
+    (lambda s: s["trials"][2].update(onMs=1700, offMs=1690), "on >= off"),
+    (lambda s: s["trials"][2].update(offMs=2400), "after durationMs"),
+], ids=["first-trial", "overlap", "order", "on>=off", "past-duration"])
+def test_bad_trials_caught(mutate, msg):
+    loom = copy.deepcopy(example("c1-job-request-loom.json"))
+    mutate(loom["stimulus"])
+    assert any(msg in p for p in stimulus_problems(loom["stimulus"], loom["durationMs"]))
 
 
 C5_BAD = [
@@ -253,6 +320,8 @@ C5_BAD = [
     ("analysis", "c5-analysis.json", lambda d: d["latency"]["rule"].update(kind="half-max"), "unknown latency rule"),
     ("analysis", "c5-analysis.json", lambda d: d["cascade"]["edges"][0].update(sign=0), "edge sign 0"),
     ("analysis", "c5-analysis.json", lambda d: d["population"].update(components=0), "zero components"),
+    ("analysis", "c5-analysis-trials.json", lambda d: d["trials"].update(nTrials=1), "one trial is not trial-aligned"),
+    ("analysis", "c5-analysis-trials.json", lambda d: d["trials"].pop("preMs"), "trials without preMs"),
     ("checks", "c5-checks.json", lambda d: d["checks"][0].update(verdict="maybe"), "unknown verdict"),
     ("checks", "c5-checks.json", lambda d: d["checks"][0].pop("citation"), "check without citation"),
     ("checks", "c5-checks.json", lambda d: d["checks"][0]["citation"].update(url="http://x.org"), "citation url not https"),
@@ -276,6 +345,13 @@ C5_ARITH_BAD = [
     ("c5-analysis.json", analysis_problems, lambda d: d["cascade"]["nodes"][0].update(hop=1), "not a hop-0 node"),
     ("c5-analysis.json", analysis_problems, lambda d: d["cascade"]["nodes"][3].update(hop=2) or d["cascade"]["edges"].append({"pre": 10001, "post": 5813105172, "synapses": 3, "sign": 1}), "jumps more than one hop"),
     ("c5-analysis.json", analysis_problems, lambda d: d["population"]["explainedVariance"].append(0.1), "explainedVariance length"),
+    ("c5-analysis.json", analysis_problems, lambda d: d["psth"].update(tStartMs=-5), "before t = 0"),
+    ("c5-analysis-trials.json", analysis_problems, lambda d: d["trials"]["onsetsMs"].pop(), "onsetsMs length"),
+    ("c5-analysis-trials.json", analysis_problems, lambda d: d["trials"]["onsetsMs"].reverse(), "not ascending"),
+    ("c5-analysis-trials.json", analysis_problems, lambda d: d["trials"]["psth"].update(tStartMs=0), "!= -preMs"),
+    ("c5-analysis-trials.json", analysis_problems, lambda d: d["trials"].update(postMs=250), "do not cover"),
+    ("c5-analysis-trials.json", analysis_problems, lambda d: d["trials"]["latency"].update(stimulusOnMs=300), "onset 0"),
+    ("c5-analysis-trials.json", analysis_problems, lambda d: d["trials"]["psth"]["groups"][1]["rateHz"].pop(), "trials psth group GF"),
     ("c5-checks.json", checks_problems, lambda d: d["totals"].update({"pass": 2}), "totals do not match"),
     ("c5-checks.json", checks_problems, lambda d: d["checks"][1].update(independent=True), "independent totals"),
     ("c5-bundle.json", bundle_problems, lambda d: d["files"].pop(2), "missing role spikes-bin"),

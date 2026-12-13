@@ -60,6 +60,13 @@ const BAD = [
   ["c3-assets.schema.json", "synapses", "c3-synapses.json", (d) => { d.schemaVersion = "assets/1"; }, "synapses at assets/1"],
   ["c4-sim-clock.schema.json", null, "c4-clock.json", (d) => { d.source = "both"; }, "unknown source"],
   ["c4-sim-clock.schema.json", null, "c4-clock.json", (d) => { delete d.seq; }, "no seq"],
+  ["c1-sim.schema.json", "jobRequest", "c1-job-request-loom.json", (d) => { d.stimulus.trials.push({ onMs: 1 }); }, "trial without offMs"],
+  ["c1-sim.schema.json", "jobRequest", "c1-job-request-loom.json", (d) => { d.stimulus.trials = []; }, "empty trials"],
+  ["c1-sim.schema.json", "jobRequest", "c1-job-request-loom.json", (d) => { delete d.stimulus.schedule.source; }, "schedule without source"],
+  ["c1-sim.schema.json", "jobStatus", "c1-job-status.json", (d) => { d.provenance.modelHash = "abc"; }, "short model hash"],
+  ["c1-sim.schema.json", "exportRequest", "c1-export-request.json", (d) => { delete d.reactVersions; }, "export without versions"],
+  ["c1-sim.schema.json", "exportRequest", "c1-export-request.json", (d) => { d.roiSynapses[0].pre = -1; }, "negative synapse count"],
+  ["c1-sim.schema.json", "exportRequest", "c1-export-request.json", (d) => { d.roiSynapses = []; }, "empty roiSynapses"],
 ];
 
 describe("contracts: known-bad payloads are rejected", () => {
@@ -134,13 +141,42 @@ describe("contracts: C3 arithmetic cross-checks", () => {
 const C5 = "c5-sim-analysis.schema.json";
 const BUNDLE_REQUIRED = ["edf", "spikes-h5", "spikes-bin", "units", "sidecar"];
 
+function stimulusProblems(stim, durationMs) {
+  const out = [], trials = stim.trials;
+  if (!trials || !trials.length) return out;
+  if (trials[0].onMs !== stim.onMs || trials[0].offMs !== stim.offMs) out.push("trials[0] differs from onMs/offMs");
+  trials.forEach((t, i) => {
+    if (t.onMs >= t.offMs) out.push(`trial ${i} on >= off`);
+    if (i && t.onMs < trials[i - 1].offMs) out.push(`trial ${i} overlaps or precedes trial ${i - 1}`);
+  });
+  if (durationMs != null && trials[trials.length - 1].offMs > durationMs) out.push("last trial ends after durationMs");
+  return out;
+}
+
+function psthProblems(p, label = "psth") {
+  const out = [];
+  if (p.baselineMs[0] >= p.baselineMs[1]) out.push(`${label} baseline start >= end`);
+  for (const g of p.groups) if (g.rateHz.length !== p.nBins) out.push(`${label} group ${g.key} has ${g.rateHz.length} bins, nBins ${p.nBins}`);
+  if (new Set(p.groups.map((g) => g.key)).size !== p.groups.length) out.push(`${label} group keys repeat`);
+  return out;
+}
+
 function analysisProblems(a) {
   const out = [];
   const p = a.psth;
   if (p) {
-    if (p.baselineMs[0] >= p.baselineMs[1]) out.push("psth baseline start >= end");
-    for (const g of p.groups) if (g.rateHz.length !== p.nBins) out.push(`psth group ${g.key} has ${g.rateHz.length} bins, nBins ${p.nBins}`);
-    if (new Set(p.groups.map((g) => g.key)).size !== p.groups.length) out.push("psth group keys repeat");
+    out.push(...psthProblems(p));
+    if (p.tStartMs < 0) out.push("whole-run psth starts before t = 0");
+  }
+  const tr = a.trials;
+  if (tr) {
+    const tp = tr.psth;
+    out.push(...psthProblems(tp, "trials psth"));
+    if (tr.onsetsMs.length !== tr.nTrials) out.push("onsetsMs length != nTrials");
+    if (tr.onsetsMs.some((v, i) => i && v <= tr.onsetsMs[i - 1])) out.push("trial onsets not ascending");
+    if (Math.abs(tp.tStartMs + tr.preMs) > 1e-9) out.push("trials psth tStartMs != -preMs");
+    if (Math.abs(tp.nBins * tp.binMs - (tr.preMs + tr.postMs)) > 1e-6) out.push("trials psth bins do not cover preMs + postMs");
+    if (tr.latency.stimulusOnMs !== 0) out.push("trials latency is not measured from onset 0");
   }
   if (a.latency && a.latency.rule.baselineMs[0] >= a.latency.rule.baselineMs[1]) out.push("latency baseline start >= end");
   const c = a.cascade;
@@ -189,7 +225,22 @@ describe("contracts: C5 schema and arithmetic", () => {
     expect(analysisProblems(ex("c5-analysis.json"))).toEqual([]);
     expect(checksProblems(ex("c5-checks.json"))).toEqual([]);
     expect(bundleProblems(ex("c5-bundle.json"))).toEqual([]);
+    expect(analysisProblems(ex("c5-analysis-trials.json"))).toEqual([]);
+    const loom = ex("c1-job-request-loom.json");
+    expect(stimulusProblems(loom.stimulus, loom.durationMs)).toEqual([]);
+    expect(stimulusProblems(ex("c2-sim-sidecar.json").simulation.stimulus)).toEqual([]);
   });
+  const BAD_TRIALS = [
+    [(s) => { s.trials[0].onMs = 310; }, "trials[0] differs"],
+    [(s) => { s.trials[1].onMs = 350; }, "overlaps"],
+    [(s) => { s.trials.reverse(); }, "overlaps"],
+    [(s) => { s.trials[2].onMs = 1700; s.trials[2].offMs = 1690; }, "on >= off"],
+    [(s) => { s.trials[2].offMs = 2400; }, "after durationMs"],
+  ];
+  BAD_TRIALS.forEach(([mutate, msg], i) => it(`catches bad trials #${i + 1}: ${msg}`, () => {
+    const loom = ex("c1-job-request-loom.json"); mutate(loom.stimulus);
+    expect(stimulusProblems(loom.stimulus, loom.durationMs).some((p) => p.includes(msg))).toBe(true);
+  }));
   const BAD = [
     ["analysis", "c5-analysis.json", (d) => { d.schemaVersion = "sim-analysis/2"; }, "analysis version"],
     ["analysis", "c5-analysis.json", (d) => { d.kind = "RECORDED"; }, "analysis not SIMULATED"],
@@ -204,6 +255,8 @@ describe("contracts: C5 schema and arithmetic", () => {
     ["bundle", "c5-bundle.json", (d) => { d.files[0].path = "sub/x.edf"; }, "path with a folder"],
     ["bundle", "c5-bundle.json", (d) => { d.provenance.dtMs = 0.2; }, "dt FLYCNS never ran"],
     ["bundle", "c5-bundle.json", (d) => { d.kind = "CLINICAL"; }, "bundle not SIMULATED"],
+    ["analysis", "c5-analysis-trials.json", (d) => { d.trials.nTrials = 1; }, "one trial is not trial-aligned"],
+    ["analysis", "c5-analysis-trials.json", (d) => { delete d.trials.preMs; }, "trials without preMs"],
   ];
   for (const [def, name, mutate, why] of BAD) {
     it(`rejects: ${why}`, () => { const d = ex(name); mutate(d); expect(compile(C5, def)(d)).toBe(false); });
@@ -214,6 +267,13 @@ describe("contracts: C5 schema and arithmetic", () => {
     ["c5-analysis.json", analysisProblems, (d) => { d.cascade.nodes[0].hop = 1; }, "not a hop-0 node"],
     ["c5-analysis.json", analysisProblems, (d) => { d.cascade.edges.push({ pre: 10001, post: 5813105172, synapses: 3, sign: 1 }); }, "jumps more than one hop"],
     ["c5-analysis.json", analysisProblems, (d) => { d.population.explainedVariance.push(0.1); }, "explainedVariance length"],
+    ["c5-analysis.json", analysisProblems, (d) => { d.psth.tStartMs = -5; }, "before t = 0"],
+    ["c5-analysis-trials.json", analysisProblems, (d) => { d.trials.onsetsMs.pop(); }, "onsetsMs length"],
+    ["c5-analysis-trials.json", analysisProblems, (d) => { d.trials.onsetsMs.reverse(); }, "not ascending"],
+    ["c5-analysis-trials.json", analysisProblems, (d) => { d.trials.psth.tStartMs = 0; }, "!= -preMs"],
+    ["c5-analysis-trials.json", analysisProblems, (d) => { d.trials.postMs = 250; }, "do not cover"],
+    ["c5-analysis-trials.json", analysisProblems, (d) => { d.trials.latency.stimulusOnMs = 300; }, "onset 0"],
+    ["c5-analysis-trials.json", analysisProblems, (d) => { d.trials.psth.groups[1].rateHz.pop(); }, "trials psth group GF"],
     ["c5-checks.json", checksProblems, (d) => { d.totals.pass = 2; }, "totals do not match"],
     ["c5-checks.json", checksProblems, (d) => { d.checks[1].independent = true; }, "independent totals"],
     ["c5-bundle.json", bundleProblems, (d) => { d.files.splice(2, 1); }, "missing role spikes-bin"],

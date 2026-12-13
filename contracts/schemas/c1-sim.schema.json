@@ -55,8 +55,15 @@
         { "if": { "properties": { "protocol": { "const": "custom" } } }, "then": { "required": ["stimulus"], "properties": { "stimulus": true } } }
       ]
     },
+    "trial": {
+      "description": "One stimulus window, absolute ms from t = 0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["onMs", "offMs"],
+      "properties": { "onMs": { "type": "number", "minimum": 0 }, "offMs": { "type": "number", "exclusiveMinimum": 0 } }
+    },
     "stimulus": {
-      "description": "Poisson drive. onMs/offMs are absolute times (ms from t = 0), not durations; the service rejects offMs > durationMs. FLYCNS's CNSModel selects stimulated cells by exact cell-type name, so types is the supported selector. bodyIds is reserved: the service answers 422 until a per-cell stimulus path exists that does not edit frozen model files.",
+      "description": "Poisson drive. onMs/offMs are absolute times (ms from t = 0), not durations; the service rejects offMs > durationMs. FLYCNS's CNSModel selects stimulated cells by exact cell-type name, so types is the supported selector. bodyIds is reserved: the service answers 422 until a per-cell stimulus path exists that does not edit frozen model files. For a multi-trial protocol, onMs/offMs are the first trial and trials lists them all; rateHz is the nominal peak rate when the protocol scales rates per type.",
       "type": "object",
       "additionalProperties": false,
       "required": ["rateHz", "onMs", "offMs"],
@@ -65,7 +72,19 @@
         "bodyIds": { "type": "array", "items": { "$ref": "#/$defs/bodyId" }, "uniqueItems": true, "minItems": 1 },
         "rateHz": { "type": "number", "minimum": 0, "maximum": 1000 },
         "onMs": { "type": "number", "minimum": 0 },
-        "offMs": { "type": "number", "exclusiveMinimum": 0 }
+        "offMs": { "type": "number", "exclusiveMinimum": 0 },
+        "trials": {
+          "description": "Every stimulus window that was run, in time order, non-overlapping. When present, trials[0] equals onMs/offMs, and the last offMs is at most durationMs. Absent = one window (onMs, offMs).",
+          "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/trial" }
+        },
+        "schedule": {
+          "description": "What generated the trials, e.g. {\"source\": \"flycns.protocols.loom_protocol\", \"params\": {\"n_trials\": 20, \"burst_ms\": 60, \"gap_ms\": 300}}. Provenance only; trials is the schedule REACT uses.",
+          "type": "object", "additionalProperties": false, "required": ["source"],
+          "properties": {
+            "source": { "type": "string", "minLength": 1 },
+            "params": { "type": "object", "additionalProperties": { "anyOf": [{ "type": "number" }, { "type": "string" }, { "type": "boolean" }] } }
+          }
+        }
       },
       "anyOf": [ { "required": ["types"], "properties": { "types": true } }, { "required": ["bodyIds"], "properties": { "bodyIds": true } } ]
     },
@@ -80,7 +99,7 @@
       }
     },
     "jobStatus": {
-      "description": "GET /v1/sim/jobs/{id}.",
+      "description": "GET /v1/sim/jobs/{id} and POST /v1/sim/jobs/{id}/cancel. provenance appears once the job's worker has loaded FLYCNS.",
       "type": "object",
       "additionalProperties": false,
       "required": ["schemaVersion", "jobId", "state", "progress", "error"],
@@ -90,7 +109,19 @@
         "state": { "enum": ["queued", "running", "done", "error", "cancelled"] },
         "progress": { "type": "number", "minimum": 0, "maximum": 1 },
         "simulatedMs": { "type": "number", "minimum": 0 },
-        "error": { "type": ["string", "null"] }
+        "error": { "type": ["string", "null"] },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+    "provenance": {
+      "description": "The FLYCNS build a job ran on. WP1 also sends these as X-Flycns-Sha, X-Model-Hash and X-Data-Manifest-Digest headers.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flycnsSha", "modelHash"],
+      "properties": {
+        "flycnsSha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "modelHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "dataManifestDigest": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }] }
       }
     },
     "unit": {
@@ -111,6 +142,40 @@
       }
     },
     "units": { "type": "array", "items": { "$ref": "#/$defs/unit" } },
+    "exportRequest": {
+      "description": "POST /v1/sim/jobs/{id}/export body. roiSynapses is the per-cell synapse count in each neuropil (pre = output synapses, post = input synapses); without it the service needs a synapse table in its data directory and answers 422 otherwise.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outDir", "reactVersions"],
+      "properties": {
+        "outDir": { "type": "string", "minLength": 1, "description": "Folder the run bundle is written into (the REACT side chooses it)." },
+        "reactVersions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schemaVersion", "pipelineVersion", "appVersion"],
+          "properties": {
+            "schemaVersion": { "type": "string", "minLength": 1 },
+            "pipelineVersion": { "type": "string", "minLength": 1 },
+            "appVersion": { "type": "string", "minLength": 1 }
+          }
+        },
+        "roiSynapses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["bodyId", "roi", "pre", "post"],
+            "properties": {
+              "bodyId": { "$ref": "#/$defs/bodyId" },
+              "roi": { "type": "string", "minLength": 1 },
+              "pre": { "type": "integer", "minimum": 0 },
+              "post": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
     "exportResult": {
       "description": "Response to POST /v1/sim/jobs/{id}/export. Paths are local to the machine running the service.",
       "type": "object",

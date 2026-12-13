@@ -108,3 +108,26 @@ def test_without_edges_there_is_no_cascade(tmp_path):
     m = json.loads(Path(r["bundle"]).read_text())
     a = json.loads((tmp_path / next(f["path"] for f in m["files"] if f["role"] == "analysis")).read_text())
     assert "cascade" not in a and "psth" in a
+
+
+def test_multi_trial_run_carries_every_trial(tmp_path):
+    """A loom-style schedule: the sidecar, EDF annotations, spikes.h5 /stim and analysis all see every trial."""
+    import h5py
+    trials = [dict(onMs=200, offMs=260), dict(onMs=500, offMs=560), dict(onMs=800, offMs=860)]
+    sim = dict(SIM, protocol="loom", stimulus=dict(types=["S1"], rateHz=150, onMs=200, offMs=260, trials=trials,
+               schedule={"source": "flycns.protocols.loom_protocol", "params": {"n_trials": 3, "burst_ms": 60}}))
+    u, t = toy_spikes()
+    tr = roi_rate_alpha(u, t, BODY_IDS, ROI_SYNAPSES, 1.0)
+    r = export_run_bundle(tmp_path, traces=tr, spike_unit=u, spike_t_s=t, units=UNITS, sim=sim, react_versions=RV,
+                          edges=EDGES_B, start=datetime(2026, 1, 1), exported_at="2026-12-13T00:00:00Z")
+    name = json.loads(Path(r["bundle"]).read_text())["name"]
+    side = json.loads((tmp_path / f"{name}.sim.json").read_text())
+    assert side["simulation"]["stimulus"]["trials"] == trials
+    assert ct.stimulus_problems(side["simulation"]["stimulus"], 1000.0) == []
+    assert [a["time"] for a in side["annotations"]] == [0.2, 0.26, 0.5, 0.56, 0.8, 0.86]
+    with h5py.File(tmp_path / f"{name}.spikes.h5") as h:
+        np.testing.assert_allclose(h["stim"]["start"][()], [0.2, 0.5, 0.8])
+        np.testing.assert_allclose(h["stim"]["end"][()], [0.26, 0.56, 0.86])
+    a = json.loads((tmp_path / f"{name}.analysis.json").read_text())
+    assert a["trials"]["onsetsMs"] == [200.0, 500.0, 800.0] and a["trials"]["nTrials"] == 3
+    assert ct.analysis_problems(a) == []
