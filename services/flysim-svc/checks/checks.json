@@ -1,0 +1,1330 @@
+{
+  "schemaVersion": "sim-checks/1",
+  "source": {
+    "flycnsSha": "bbc931cd619675e76590851350930e749e256aa7",
+    "generation": 5,
+    "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9"
+  },
+  "producer": {
+    "name": "flysim-svc/checks",
+    "version": "0.1.0"
+  },
+  "checks": [
+    {
+      "id": "a2_contact_em.C1_em_facilitation",
+      "description": "facilitation counts only if sound alone stays subthreshold",
+      "independent": true,
+      "modelValue": "sound alone, giant fiber response probability = 1; P(GF | loom + sound) - P(GF | loom) = 0.8916666666666666",
+      "publishedValue": "<= 0.3; >= 0",
+      "unit": "1",
+      "tolerance": "BOTH parts: sound alone subthreshold (Wilson interval on its GF response probability at or below 0.3) AND the difference interval above 0; FAIL if either part fails; UNRESOLVED otherwise",
+      "verdict": "fail",
+      "citation": {
+        "text": "Tootoonian et al. 2012 (J Neurosci 32:787-798, Fig. 2D) recorded sound summing with a subthreshold input to fire the giant fiber. benchmarks/a2_contact.py also requires sound alone to stay subthreshold, as Pezier et al. 2016 report qualitatively.",
+        "url": "https://doi.org/10.1523/JNEUROSCI.5104-11.2012",
+        "doi": "10.1523/JNEUROSCI.5104-11.2012"
+      },
+      "runRef": {
+        "bundle": "results/a2_contact_em",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_contact_em/registration_v5.json",
+        "hash": "2abab01d8dcca77fba69c810f135b18cfcf28dd8fe03133a0d67bc9258dc9627"
+      }
+    },
+    {
+      "id": "a2_contact_em_flip.C2_flip_no_facilitation",
+      "description": "sound-loom facilitation at the giant fiber with the JON -> GF contact as EM annotates it",
+      "independent": false,
+      "modelValue": -0.10833333333333334,
+      "publishedValue": "<= 0",
+      "unit": "1",
+      "tolerance": "PASS if the interval lies at or below 0; FAIL if above 0; UNRESOLVED if it spans 0",
+      "verdict": "pass",
+      "citation": {
+        "text": "Tootoonian et al. 2012 — Tootoonian S, Coen P, Kawai R, Murthy M. Neural representations of courtship song in the Drosophila brain. J Neurosci 32:787-798 (2012). doi:10.1523/JNEUROSCI.5104-11.2012. PMID 22262877. The registered criteria of a2_registered (September 2026) misspell the third author as \"Kawadler JM\"; that is corrected at the next registration. AMMC-A1, B1, B2 respond to sound with graded, non-spiking potentials; GF spikes to somatic current injection and sound summates with subthreshold injection to produce a full spike (Fig. 2D); GF is not activated by visual or mechanosensory stimuli alone; AMMC-B1 cholinergic, B2 GABAergic; AMMC-A1 and GF gap-junction coupled.",
+        "doi": "10.1523/JNEUROSCI.5104-11.2012",
+        "url": "https://doi.org/10.1523/JNEUROSCI.5104-11.2012"
+      },
+      "runRef": {
+        "bundle": "results/a2_contact_em_flip",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_contact_em_flip/registration_v5.json",
+        "hash": "2abab01d8dcca77fba69c810f135b18cfcf28dd8fe03133a0d67bc9258dc9627"
+      }
+    },
+    {
+      "id": "a2_registered.A2R_facilitation",
+      "description": "P(GF|loom+sound) - P(GF|loom) at the calibrated working point; Newcombe 1998 method 10 recomputed from counts (n per arm). Registered outcomes: CI above zero PASS, below zero FAIL, spans zero FAIL (unresolved at this trial count)",
+      "independent": false,
+      "modelValue": -0.13333333333333333,
+      "publishedValue": "> 0",
+      "unit": "1",
+      "tolerance": "PASS if the 95% interval on P(GF | loom + sound) - P(GF | loom) lies above 0; FAIL if below 0; FAIL also if it spans 0 (fixed in advance: unresolved at this trial count)",
+      "verdict": "fail",
+      "citation": {
+        "text": "Tootoonian et al. 2012 — Tootoonian S, Coen P, Kawai R, Murthy M. Neural representations of courtship song in the Drosophila brain. J Neurosci 32:787-798 (2012). doi:10.1523/JNEUROSCI.5104-11.2012. PMID 22262877. The registered criteria of a2_registered (September 2026) misspell the third author as \"Kawadler JM\"; that is corrected at the next registration. AMMC-A1, B1, B2 respond to sound with graded, non-spiking potentials; GF spikes to somatic current injection and sound summates with subthreshold injection to produce a full spike (Fig. 2D); GF is not activated by visual or mechanosensory stimuli alone; AMMC-B1 cholinergic, B2 GABAergic; AMMC-A1 and GF gap-junction coupled.",
+        "doi": "10.1523/JNEUROSCI.5104-11.2012",
+        "url": "https://doi.org/10.1523/JNEUROSCI.5104-11.2012"
+      },
+      "runRef": {
+        "bundle": "results/a2_registered",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_registered/registration_v5.json",
+        "hash": "af4fa27860032d25657afb759a14635d712df0cf1fd3d59e63f91ac0e7206ed0"
+      }
+    },
+    {
+      "id": "a2_registered.A2R2_beyond_summation",
+      "description": "observed P(GF|loom+sound) 0.167 minus the 0.858 predicted by adding each giant fiber's measured sound-alone peak depolarisation (1.51, 2.46 mV, JON electrical) to its loom-alone peak per trial (rest to threshold 7.0 mV); percentile bootstrap resampling all three arms; biased low, so a PASS is conservative (auditory.py A2_construction)",
+      "independent": true,
+      "modelValue": -0.6916666666666667,
+      "publishedValue": "> 0",
+      "unit": "1",
+      "tolerance": "facilitation beyond summation: PASS if the 95% interval on the observed P(GF | loom + sound) minus the probability predicted by adding each giant fiber's measured sound-alone peak depolarisation (same run) to its loom-alone peak, per trial, lies above 0; the interval resamples all three arms; FAIL if at or below 0; UNRESOLVED if it spans 0",
+      "verdict": "fail",
+      "citation": {
+        "text": "Tootoonian et al. 2012 — Tootoonian S, Coen P, Kawai R, Murthy M. Neural representations of courtship song in the Drosophila brain. J Neurosci 32:787-798 (2012). doi:10.1523/JNEUROSCI.5104-11.2012. PMID 22262877. The registered criteria of a2_registered (September 2026) misspell the third author as \"Kawadler JM\"; that is corrected at the next registration. AMMC-A1, B1, B2 respond to sound with graded, non-spiking potentials; GF spikes to somatic current injection and sound summates with subthreshold injection to produce a full spike (Fig. 2D); GF is not activated by visual or mechanosensory stimuli alone; AMMC-B1 cholinergic, B2 GABAergic; AMMC-A1 and GF gap-junction coupled.",
+        "doi": "10.1523/JNEUROSCI.5104-11.2012",
+        "url": "https://doi.org/10.1523/JNEUROSCI.5104-11.2012"
+      },
+      "runRef": {
+        "bundle": "results/a2_registered",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_registered/registration_v5.json",
+        "hash": "af4fa27860032d25657afb759a14635d712df0cf1fd3d59e63f91ac0e7206ed0"
+      }
+    },
+    {
+      "id": "a2_robustness.RA2_facilitation_at_every_near_threshold_gain",
+      "description": "RA2 as registered: >= 3 near-threshold gains, and at every one the 95% CI on the difference lies above zero",
+      "independent": false,
+      "modelValue": "number of grid gains that qualify as near-threshold (loom-alone GF probability <= 0.3 on the ... = 2; gain 0.4: P(GF|loom+sound) - P(GF|loom), Newcombe 1998 method 10 recomputed from counts (n pe... = 0.04000000000000001; gain 0.5: P(GF|loom+sound) - P(GF|loom), Newcombe 1998 method 10 recomputed from counts (n pe... = -0.03",
+      "publishedValue": "> 0",
+      "unit": "1",
+      "tolerance": "PASS if at least 3 grid gains qualify as near-threshold (a count, scored on its value) AND at every qualifying gain the 95% interval on the difference lies above 0 (lower edge exclusive); FAIL if fewer than 3 qualify or any qualifying gain's interval lies at or below 0; else UNRESOLVED",
+      "verdict": "fail",
+      "citation": {
+        "text": "Tootoonian et al. 2012 — Tootoonian S, Coen P, Kawai R, Murthy M. Neural representations of courtship song in the Drosophila brain. J Neurosci 32:787-798 (2012). doi:10.1523/JNEUROSCI.5104-11.2012. PMID 22262877. The registered criteria of a2_registered (September 2026) misspell the third author as \"Kawadler JM\"; that is corrected at the next registration. AMMC-A1, B1, B2 respond to sound with graded, non-spiking potentials; GF spikes to somatic current injection and sound summates with subthreshold injection to produce a full spike (Fig. 2D); GF is not activated by visual or mechanosensory stimuli alone; AMMC-B1 cholinergic, B2 GABAergic; AMMC-A1 and GF gap-junction coupled.",
+        "doi": "10.1523/JNEUROSCI.5104-11.2012",
+        "url": "https://doi.org/10.1523/JNEUROSCI.5104-11.2012"
+      },
+      "runRef": {
+        "bundle": "results/a2_robustness",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_robustness/registration_v5.json",
+        "hash": "c7c27a9c9ae4647eea8da55b3f0396e60d1c9115adeb3d2a4a17d0517595f8a0"
+      }
+    },
+    {
+      "id": "auditory.A1_jo_alone_mostly_subthreshold",
+      "description": "trials with any GF spike, JO drive alone (electrical); band <= 0.3",
+      "independent": false,
+      "modelValue": 0.025,
+      "publishedValue": "<= 0.3",
+      "unit": "1",
+      "tolerance": "PASS if the Wilson 95% interval of the fraction of A1 trials (JO drive alone, electrical) with any GF spike lies at or below 0.3",
+      "verdict": "pass",
+      "citation": {
+        "text": "von Reyn et al. 2014 — von Reyn CR, Breads P, Peek MY, et al. A spike-timing mechanism for action selection. Nat Neurosci 17:962–970 (2014). GF fires at most a single spike per loom; most looms leave GF subthreshold; single spike suffices for takeoff.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/auditory",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/auditory/registration_v5.json",
+        "hash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688"
+      }
+    },
+    {
+      "id": "auditory.A3_declared_pairs_carry_jo_drive",
+      "description": "A1 depolarisation > 0.5 mV and A3 depolarisation < 0.5 x A1",
+      "independent": false,
+      "modelValue": "A1 GF peak depolarisation (mV) per trial, with the electrical JON-GF pairs; must exceed 0.5 mV = 1.9850437559212264; A3 depolarisation (no electrical, no mixed EM edges) minus 0.5 x A1 depolarisation, per trial... = -0.5854730933091052",
+      "publishedValue": ">= 0.5; <= 0",
+      "unit": "mV",
+      "tolerance": "PASS if both parts pass: the bootstrap 95% interval of A1 GF peak depolarisation lies above 0.5 mV (exclusive), and the interval of (A3 depolarisation - 0.5 x A1 depolarisation), arms resampled independently, lies at or below 0",
+      "verdict": "pass",
+      "citation": {
+        "text": "Pézier et al. 2014 — Pézier A, Jezzini SH, Marie B, Blagburn JM. Engrailed alters the specificity of synaptic connections of Drosophila auditory neurons with the giant fiber. J Neurosci 34:11691 (2014). Sound-detecting JONs form MIXED electrical and chemical synaptic inputs onto the GF dendrite.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/auditory",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/auditory/registration_v5.json",
+        "hash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688"
+      }
+    },
+    {
+      "id": "auditory.A4_null_silent",
+      "description": "GF hit rate < 0.1 and GF depolarisation < 0.5 mV in the rewired null",
+      "independent": false,
+      "modelValue": "trials with any GF spike, rewired null (chemical only); band < 0.1 = 0; GF peak depolarisation (mV) per trial, rewired null; band < 0.5 mV = 0.012618386469579957",
+      "publishedValue": "<= 0.1; <= 0.5",
+      "unit": "",
+      "tolerance": "PASS if both parts pass: the Wilson 95% interval of the fraction of rewired-null trials with any GF spike lies at or below 0.1, and the bootstrap interval of null GF peak depolarisation at or below 0.5 mV",
+      "verdict": "pass",
+      "citation": {
+        "text": "Pézier et al. 2014 — Pézier A, Jezzini SH, Marie B, Blagburn JM. Engrailed alters the specificity of synaptic connections of Drosophila auditory neurons with the giant fiber. J Neurosci 34:11691 (2014). Sound-detecting JONs form MIXED electrical and chemical synaptic inputs onto the GF dendrite.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/auditory",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/auditory/registration_v5.json",
+        "hash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688"
+      }
+    },
+    {
+      "id": "auditory.A5_cns_quiet",
+      "description": "the larger of two whole-run population rates (A1 and A2 arms; spikes per neuron per second over each whole run): readouts with no trial structure, scored on the point value; band < 0.05 Hz",
+      "independent": false,
+      "modelValue": 0.008730515345637737,
+      "publishedValue": "< 0.05",
+      "unit": "Hz",
+      "tolerance": "PASS if the larger of the A1 and A2 whole-run population rates is below 0.05 Hz per neuron (readouts with no trial structure, scored on the point value)",
+      "verdict": "pass",
+      "citation": {
+        "text": "w_scale was chosen on whole-CNS rate under a blind sensory drive (fit/select_wscale.py). auditory A5_cns_quiet is calibrated: the rule picks the largest quiet value (docs/CALIBRATION.md).",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/docs/CALIBRATION.md"
+      },
+      "runRef": {
+        "bundle": "results/auditory",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/auditory/registration_v5.json",
+        "hash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688"
+      }
+    },
+    {
+      "id": "dnp13_control.D1_dnp13_reachable",
+      "description": "DNp13 spikes/cell/pulse under best_input, bootstrap over pulses",
+      "independent": false,
+      "modelValue": 19.6,
+      "publishedValue": ">= 0.5",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "DNp13 spikes/cell/pulse under best_input at 100 Hz, bootstrap over pulses: PASS if the 95% interval lies at or above 0.5",
+      "verdict": "pass",
+      "citation": {
+        "text": "pC1/pC1x in the male CNS (2026) — Current Biology 36:4697-4716 (21 September 2026), companion to the MaleCNS paper; doi:10.1016/j.cub.2026.08.013. 48 male pC1/pC1x cell types characterised; line-by-line optogenetic activation and silencing with song recording (Fig. 5): pC1_13 and pC1_14 enhance pulse and suppress sine, pC1_14a alone necessary and sufficient for pulse, pC1_15 with pC1_16 suppress both. Song command neurons pMP2 (pulse), DNp13 (sine), pIP10 (both). The authors conclude many activation phenotypes cannot be explained by chemical synaptic connections and transmitter predictions alone. Literature names for DNp13, its male-specific inputs and pIP10 (RESULTS.md section 2, \"A new prediction\"). The name-to-paper pairs come from MaleCNS's synonyms annotation; where a name could not be found in the paper's text it is marked [verify name].",
+        "doi": "10.1016/j.cub.2026.08.013",
+        "url": "https://doi.org/10.1016/j.cub.2026.08.013"
+      },
+      "runRef": {
+        "bundle": "results/dnp13_control",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/dnp13_control/registration_v5.json",
+        "hash": "300a727870e7dd62e606d94f64b4822d87d049172557d753ac29b3dd5d9851de"
+      }
+    },
+    {
+      "id": "dnp13_control.D2_pc1_1b_sine_choice",
+      "description": "is the sine-song neuron DNp13 reachable at all in this model (D1), and does pC1_1b drive sine over pulse (D2)?",
+      "independent": true,
+      "modelValue": "DNp13 spikes/cell/pulse under pC1_1b, bootstrap over pulses = 0.15; DNp13 - pMP2 under pC1_1b, paired per pulse (same simulation and pulses), bootstrap over pulses = 0.15",
+      "publishedValue": ">= 0.5; >= 0",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "conjunction, pC1_1b at 100 Hz: (a) DNp13 spikes/cell/pulse, bootstrap over pulses, 95% interval at or above 0.5; (b) DNp13 minus pMP2 paired per pulse, bootstrap over pulses, 95% interval strictly above 0; PASS only if both parts pass",
+      "verdict": "fail",
+      "citation": {
+        "text": "pC1/pC1x in the male CNS (2026) — Current Biology 36:4697-4716 (21 September 2026), companion to the MaleCNS paper; doi:10.1016/j.cub.2026.08.013. 48 male pC1/pC1x cell types characterised; line-by-line optogenetic activation and silencing with song recording (Fig. 5): pC1_13 and pC1_14 enhance pulse and suppress sine, pC1_14a alone necessary and sufficient for pulse, pC1_15 with pC1_16 suppress both. Song command neurons pMP2 (pulse), DNp13 (sine), pIP10 (both). The authors conclude many activation phenotypes cannot be explained by chemical synaptic connections and transmitter predictions alone. Literature names for DNp13, its male-specific inputs and pIP10 (RESULTS.md section 2, \"A new prediction\"). The name-to-paper pairs come from MaleCNS's synonyms annotation; where a name could not be found in the paper's text it is marked [verify name].",
+        "doi": "10.1016/j.cub.2026.08.013",
+        "url": "https://doi.org/10.1016/j.cub.2026.08.013"
+      },
+      "runRef": {
+        "bundle": "results/dnp13_control",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/dnp13_control/registration_v5.json",
+        "hash": "300a727870e7dd62e606d94f64b4822d87d049172557d753ac29b3dd5d9851de"
+      }
+    },
+    {
+      "id": "feeding.F2b_extra_SEZ_quiet",
+      "description": "outside-SEZ spikes per neuron per second of drive in each 200 ms pulse (sugar at 50 Hz), bootstrap over pulses",
+      "independent": false,
+      "modelValue": 0.0010390017741445387,
+      "publishedValue": "<= 0.02",
+      "unit": "Hz",
+      "tolerance": "spikes outside the SEZ per neuron per second of drive (200 ms pulses only), sugar drive at 50 Hz, bootstrap over pulses: PASS if the 95% interval lies at or below 0.02 Hz",
+      "verdict": "pass",
+      "citation": {
+        "text": "w_scale was chosen on whole-CNS rate under a blind sensory drive (fit/select_wscale.py). feeding F2b_extra_SEZ_quiet is calibrated: the rule picks the largest quiet value (docs/CALIBRATION.md).",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/docs/CALIBRATION.md"
+      },
+      "runRef": {
+        "bundle": "results/feeding",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding/registration_v5.json",
+        "hash": "1f446fa8755b2e67e08d570f335d05b3e2b8530c57667b2b67a85191ee461676"
+      }
+    },
+    {
+      "id": "feeding.F2c_motor_rate_physiological",
+      "description": "mean rate of the recruited cb_motor cells (sugar at 50 Hz), bootstrap over pulses; a cell counts as recruited if it fires in the resampled pulses, as in the readout",
+      "independent": false,
+      "modelValue": 4.285714285714286,
+      "publishedValue": "(0, 100]",
+      "unit": "Hz",
+      "tolerance": "mean rate of the recruited cb_motor cells over the time the drive was on, sugar drive at 50 Hz, bootstrap over pulses: PASS if the 95% interval lies above 0 and at or below 100 Hz",
+      "verdict": "pass",
+      "citation": {
+        "text": "F2c recruited motor neurons fire under 100 Hz on average (Azevedo et al. 2020; McKellar et al. 2020), benchmarks/feeding.py. REFERENCES.md gives no DOI for either paper.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/benchmarks/feeding.py"
+      },
+      "runRef": {
+        "bundle": "results/feeding",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding/registration_v5.json",
+        "hash": "1f446fa8755b2e67e08d570f335d05b3e2b8530c57667b2b67a85191ee461676"
+      }
+    },
+    {
+      "id": "feeding_by_modality.F2_sugar_ratio_exceeds_bitter",
+      "description": "graph arithmetic over the fixed connectome, no sampling: sugar ratio 0.675 minus bitter ratio 0.0 (synapses onto MN9's excitatory / inhibitory relays)",
+      "independent": false,
+      "modelValue": 0.675,
+      "publishedValue": "> 0",
+      "unit": "1",
+      "tolerance": "point record, graph arithmetic: sugar's ratio minus bitter's ratio (synapses onto MN9's excitatory relays / onto its inhibitory relays, denominator floored at 1) is above 0",
+      "verdict": "pass",
+      "citation": {
+        "text": "Tastekin I, de Haan Vicente I, Beresford RJ, Morris BJ, Beckett I, Schlegel P, Gkantia M, FlyEM Project Team, Cambridge Connectomics Group, Marin EC, Costa M, Jefferis GSXE, Ribeiro C 2026 — The complete gustatory connectome of adult Drosophila reveals how taste guides feeding, foraging, and social behavior. Cell 189:5527-5551. doi:10.1016/j.cell.2026.08.016. Companion to the MaleCNS paper. Labellar GRNs typed LB1-4 and assigned by driver-line anatomy (Fig. 2): LB1a-d bitter (Gr33a), LB3a water (ppk28), LB3b and LB3c sugar (Gr64f; LB3b also low salt, Ir56b), LB3d aversive high salt / heavy metal, proposed to inhibit attractive circuits via glutamate. All feeding motor neurons typed. Its effective connectivity is unsigned, which the authors note could over- or underestimate influence.",
+        "doi": "10.1016/j.cell.2026.08.016",
+        "url": "https://doi.org/10.1016/j.cell.2026.08.016"
+      },
+      "runRef": {
+        "bundle": "results/feeding_by_modality",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding_by_modality/registration_v5.json",
+        "hash": "e3213a08707e53721d3fed8ccc7b177d8c4a926adcf869e2eece28ea9a5df05d"
+      }
+    },
+    {
+      "id": "feeding_by_modality.F3_sugar_drives_mn9_at_100hz",
+      "description": "MN9 spikes/cell/pulse under sugar at 100 Hz, bootstrap over pulses",
+      "independent": true,
+      "modelValue": 0,
+      "publishedValue": ">= 0.5",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "MN9 spikes/cell/pulse under sugar (LB3b, LB3c) at 100 Hz, bootstrap over pulses: PASS if the 95% interval lies at or above 0.5",
+      "verdict": "fail",
+      "citation": {
+        "text": "Tastekin I, de Haan Vicente I, Beresford RJ, Morris BJ, Beckett I, Schlegel P, Gkantia M, FlyEM Project Team, Cambridge Connectomics Group, Marin EC, Costa M, Jefferis GSXE, Ribeiro C 2026 — The complete gustatory connectome of adult Drosophila reveals how taste guides feeding, foraging, and social behavior. Cell 189:5527-5551. doi:10.1016/j.cell.2026.08.016. Companion to the MaleCNS paper. Labellar GRNs typed LB1-4 and assigned by driver-line anatomy (Fig. 2): LB1a-d bitter (Gr33a), LB3a water (ppk28), LB3b and LB3c sugar (Gr64f; LB3b also low salt, Ir56b), LB3d aversive high salt / heavy metal, proposed to inhibit attractive circuits via glutamate. All feeding motor neurons typed. Its effective connectivity is unsigned, which the authors note could over- or underestimate influence.",
+        "doi": "10.1016/j.cell.2026.08.016",
+        "url": "https://doi.org/10.1016/j.cell.2026.08.016"
+      },
+      "runRef": {
+        "bundle": "results/feeding_by_modality",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding_by_modality/registration_v5.json",
+        "hash": "e3213a08707e53721d3fed8ccc7b177d8c4a926adcf869e2eece28ea9a5df05d"
+      }
+    },
+    {
+      "id": "feeding_by_modality.F4_bitter_below_sugar_at_100hz",
+      "description": "MN9 under sugar minus under bitter at 100 Hz: two separate simulations, each resampled over its own pulses (6 and 6)",
+      "independent": true,
+      "modelValue": 0,
+      "publishedValue": "> 0",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "MN9 under sugar minus under bitter (LB1a-d), both at 100 Hz: two separate simulations, each resampled over its own pulses: PASS if the 95% interval lies above 0",
+      "verdict": "fail",
+      "citation": {
+        "text": "Tastekin I, de Haan Vicente I, Beresford RJ, Morris BJ, Beckett I, Schlegel P, Gkantia M, FlyEM Project Team, Cambridge Connectomics Group, Marin EC, Costa M, Jefferis GSXE, Ribeiro C 2026 — The complete gustatory connectome of adult Drosophila reveals how taste guides feeding, foraging, and social behavior. Cell 189:5527-5551. doi:10.1016/j.cell.2026.08.016. Companion to the MaleCNS paper. Labellar GRNs typed LB1-4 and assigned by driver-line anatomy (Fig. 2): LB1a-d bitter (Gr33a), LB3a water (ppk28), LB3b and LB3c sugar (Gr64f; LB3b also low salt, Ir56b), LB3d aversive high salt / heavy metal, proposed to inhibit attractive circuits via glutamate. All feeding motor neurons typed. Its effective connectivity is unsigned, which the authors note could over- or underestimate influence.",
+        "doi": "10.1016/j.cell.2026.08.016",
+        "url": "https://doi.org/10.1016/j.cell.2026.08.016"
+      },
+      "runRef": {
+        "bundle": "results/feeding_by_modality",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding_by_modality/registration_v5.json",
+        "hash": "e3213a08707e53721d3fed8ccc7b177d8c4a926adcf869e2eece28ea9a5df05d"
+      }
+    },
+    {
+      "id": "flight_loop.L1a_DVMn_2_to_12_hz",
+      "description": "DVMn 1a-c at the anchor load 0.125, per recruitment seed",
+      "independent": false,
+      "modelValue": "3.37, 0, 6.65, 0, 0",
+      "publishedValue": "2-12",
+      "unit": "Hz",
+      "tolerance": "DVMn 1a-c fires 2-12 Hz at the anchor load, scored per recruitment seed",
+      "verdict": "unresolved",
+      "citation": {
+        "text": "L1a DVMn 1a-c fire 2-12 Hz (Harcombe and Wyman 1977; Koenig and Ikeda 1983), benchmarks/flight_loop.py. REFERENCES.md gives no DOI for either paper.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/benchmarks/flight_loop.py"
+      },
+      "runRef": {
+        "bundle": "results/flight_loop",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
+      }
+    },
+    {
+      "id": "flight_loop.L1b_DLMn_cf_2_to_12_hz",
+      "description": "DLMn c-f at the anchor load 0.125, per recruitment seed",
+      "independent": true,
+      "modelValue": "0, 0, 0, 0, 0",
+      "publishedValue": "2-12",
+      "unit": "Hz",
+      "tolerance": "DLMn c-f fires 2-12 Hz at the anchor load, scored per recruitment seed",
+      "verdict": "fail",
+      "citation": {
+        "text": "Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_loop",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
+      }
+    },
+    {
+      "id": "flight_loop.L2_b1_0.5_to_1.2_spikes_per_wingbeat",
+      "description": "b1 MN rate in Hz at the anchor load 0.125, per recruitment seed",
+      "independent": true,
+      "modelValue": "49.7425, 55.2975, 55.55, 87.6175, 14.645",
+      "publishedValue": "101-242.39999999999998",
+      "unit": "Hz",
+      "tolerance": "b1 MN fires 0.5-1.2 spikes per wingbeat (its rate in Hz within 0.5 and 1.2 x 202.0) at the anchor load, scored per recruitment seed",
+      "verdict": "fail",
+      "citation": {
+        "text": "Fayyazuddin A, Dickinson MH 1996 — Haltere afferents provide direct, electrotonic input to a steering motor neuron in the blowfly, Calliphora. J Neurosci 16:5225-5232. b1 fires one phase-locked spike per wingbeat; haltere input via gap junctions.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/flight_loop",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
+      }
+    },
+    {
+      "id": "flight_loop.L3_leg_mn_not_entrained",
+      "description": "leg MN rate in Hz at the anchor load 0.125, per recruitment seed; the check is strict, per_draw's edge is inclusive",
+      "independent": true,
+      "modelValue": "0.6576744186046513, 0.230968992248062, 0, 0.13701550387596897, 0",
+      "publishedValue": "<= 20.200000000000003",
+      "unit": "Hz",
+      "tolerance": "leg motor neurons fire below 0.1 spikes per wingbeat (0.1 x 202.0 Hz) at the anchor load, scored per recruitment seed (the point check is strict, per_draw's edge is inclusive)",
+      "verdict": "pass",
+      "citation": {
+        "text": "L3 leg motor neurons are not entrained by the wingbeat (benchmarks/flight_loop.py). The benchmark header names no paper for this check.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/benchmarks/flight_loop.py"
+      },
+      "runRef": {
+        "bundle": "results/flight_loop",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
+      }
+    },
+    {
+      "id": "flight_loop.L4_steering_specific_vs_null",
+      "description": "real steering / max(null steering, 0.2 Hz), paired by recruitment seed; the check is strict (> 5x), per_draw's edge is inclusive; the null fired 13233 spikes outside the afferents",
+      "independent": false,
+      "modelValue": "94.6875, 89.72767857142857, 62.85446428571428, 76.92232142857142, 34.26785714285714",
+      "publishedValue": ">= 5",
+      "unit": "1",
+      "tolerance": "real steering MN rate / max(null steering MN rate, 0.2 Hz) at least 5, paired by recruitment seed at the anchor load (the point check is strict, per_draw's edge is inclusive)",
+      "verdict": "pass",
+      "citation": {
+        "text": "L4 specificity versus a rewired null at the anchor load: real steering rate at least 5x the null (benchmarks/flight_loop.py). Control, not a published rate.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/benchmarks/flight_loop.py"
+      },
+      "runRef": {
+        "bundle": "results/flight_loop",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
+      }
+    },
+    {
+      "id": "flight_loop.L5_DLMn_cf_2_to_12_hz_with_DNg02",
+      "description": "some DNg02 rate with DLMn c-f and DVMn 1a-c both in band per recruitment seed",
+      "independent": true,
+      "modelValue": null,
+      "publishedValue": "2-12",
+      "unit": "Hz",
+      "tolerance": "some swept DNg02 rate puts DLMn c-f (first band) and DVMn 1a-c (second band) both in 2-12 Hz, each scored per recruitment seed: any of the rates, each rate the conjunction of its two parts",
+      "verdict": "fail",
+      "citation": {
+        "text": "Namiki et al. 2022 — Namiki S, Ros IG, Morrow C, Rowell WJ, Card GM, Korff W, Dickinson MH. A population of descending neurons that regulates the flight motor of Drosophila. Curr Biol 32:1189-1196.e6 (2022). doi:10.1016/j.cub.2022.01.008. DNg02: at least 15 near-identical pairs; optogenetic activation of more cells raises wingbeat amplitude (population code). Gives no firing rate.",
+        "doi": "10.1016/j.cub.2022.01.008",
+        "url": "https://doi.org/10.1016/j.cub.2022.01.008"
+      },
+      "runRef": {
+        "bundle": "results/flight_loop",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
+      }
+    },
+    {
+      "id": "flight_snpp16.N1_snpp16_sufficient_dvmn_in_band",
+      "description": "S1 (SNpp16 alone): DVMn 1a-c per phase seed",
+      "independent": true,
+      "modelValue": "59.59, 59.59, 59.51",
+      "publishedValue": "2-12",
+      "unit": "Hz",
+      "tolerance": "S1 (SNpp16 alone) puts DVMn 1a-c in 2-12 Hz, scored per phase seed",
+      "verdict": "fail",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16/registration_v5.json",
+        "hash": "13478beb821948b788b800d053920670c963ea2478b0d77d027479a72810fb21"
+      }
+    },
+    {
+      "id": "flight_snpp16.N2_snpp16_necessary_dvmn_below_2hz",
+      "description": "S2 (all but SNpp16): DVMn 1a-c per phase seed; the check is strict (< 2 Hz), per_draw's upper edge is inclusive",
+      "independent": true,
+      "modelValue": "38.97, 38.55, 38.46",
+      "publishedValue": "<= 2",
+      "unit": "Hz",
+      "tolerance": "S2 (all but SNpp16) gives DVMn 1a-c below 2 Hz, scored per phase seed (the point check is strict, per_draw's upper edge is inclusive)",
+      "verdict": "fail",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16/registration_v5.json",
+        "hash": "13478beb821948b788b800d053920670c963ea2478b0d77d027479a72810fb21"
+      }
+    },
+    {
+      "id": "flight_snpp16_graded.G1_graded",
+      "description": "every adjacent step of the mean DVMn >= -0.5 Hz; adjacent k use different cells and seeds, so each step is two independent arms",
+      "independent": true,
+      "modelValue": "mean DVMn at k=2 minus k=1 = 0; mean DVMn at k=3 minus k=2 = 2.525; mean DVMn at k=4 minus k=3 = -1.1278333333333332; mean DVMn at k=5 minus k=4 = 5.9253333333333345; mean DVMn at k=6 minus k=5 = 4.242; mean DVMn at k=7 minus k=6 = 4.780666666666667; mean DVMn at k=8 minus k=7 = 2.8616666666666646; mean DVMn at k=9 minus k=8 = 11.530833333333334; mean DVMn at k=10 minus k=9 = 3.5013333333333314; mean DVMn at k=11 minus k=10 = 8.719666666666676; mean DVMn at k=12 minus k=11 = 12.557666666666655; mean DVMn at k=13 minus k=12 = 4.124166666666667",
+      "publishedValue": ">= -0.5",
+      "unit": "Hz",
+      "tolerance": "every adjacent step k -> k+1 of mean DVMn 1a-c is at least -0.5 Hz: the bootstrap 95% interval of the difference (independent draws) lies at or above -0.5; all steps must pass",
+      "verdict": "unresolved",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16_graded.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16_graded",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
+      }
+    },
+    {
+      "id": "flight_snpp16_graded.G2_in_band_window",
+      "description": "some k with DVMn in band per draw (the registered rule reads the mean over draws)",
+      "independent": true,
+      "modelValue": "DVMn at k=1 = 0, 0, 0, 0, 0; DVMn at k=2 = 0, 0, 0, 0, 0; DVMn at k=3 = 0, 1.6833333333333333, 1.5991666666666666, 9.3425, 0; DVMn at k=4 = 4.1241666666666665, 2.861666666666667, 0, 0, 0; DVMn at k=5 = 2.188333333333333, 5.723333333333334, 10.015833333333333, 10.1, 8.585; DVMn at k=6 = 13.466666666666667, 9.931666666666667, 12.961666666666668, 10.1, 11.3625; DVMn at k=7 = 24.155833333333334, 16.328333333333333, 11.699166666666667, 15.234166666666667, 14.308333333333334; DVMn at k=8 = 17.506666666666664, 16.16, 20.2, 13.971666666666668, 28.195833333333336; DVMn at k=9 = 36.44416666666667, 27.017500000000002, 23.819166666666664, 32.656666666666666, 33.75083333333333; DVMn at k=10 = 36.69666666666667, 28.869166666666665, 42.08333333333333, 37.37, 26.175833333333333; DVMn at k=11 = 51.34166666666667, 37.28583333333333, 49.15333333333333, 31.0575, 45.955; DVMn at k=12 = 55.21333333333333, 57.906666666666666, 53.53, 55.38166666666667, 55.55; DVMn at k=13 = 59.25333333333333, 59.00083333333333, 60.17916666666667, 59.67416666666667, 60.095",
+      "publishedValue": "2-12",
+      "unit": "Hz",
+      "tolerance": "some k puts DVMn 1a-c in 2-12 Hz, scored per draw at each k (any of the k)",
+      "verdict": "pass",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16_graded.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16_graded",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
+      }
+    },
+    {
+      "id": "flight_snpp16_graded.G3_selective_at_k_star",
+      "description": "steering, b1 and DLMn c-f each below 1 Hz per draw (the check is strict; per_draw's edge is inclusive)",
+      "independent": true,
+      "modelValue": "steer at k*=3 = 0, 0, 0.6853571428571429, 0, 1.5150000000000001; b1 at k*=3 = 0, 0, 0, 0, 0; dlmn at k*=3 = 0, 0, 0, 0, 0",
+      "publishedValue": "<= 1",
+      "unit": "Hz",
+      "tolerance": "at k*: steering MN, b1 MN and DLMn c-f rates each below 1 Hz, each scored per draw, all three (the check is strict, per_draw's edge is inclusive)",
+      "verdict": "pass",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16_graded.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16_graded",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
+      }
+    },
+    {
+      "id": "flight_snpp16_graded.G4_wiring_specific_at_k_star",
+      "description": "rewired null, DVMn at k*=3; the null fired 736 spikes outside the driven cells, so it can fail",
+      "independent": false,
+      "modelValue": "0, 0, 0, 0, 0",
+      "publishedValue": "<= 1",
+      "unit": "Hz",
+      "tolerance": "at k*: the rewired null gives DVMn 1a-c below 1 Hz, scored per draw",
+      "verdict": "pass",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16_graded.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16_graded",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
+      }
+    },
+    {
+      "id": "flight_snpp16_graded.G5_reliable_at_k_star",
+      "description": "DVMn at k*=3",
+      "independent": true,
+      "modelValue": "0, 1.6833333333333333, 1.5991666666666666, 9.3425, 0",
+      "publishedValue": "2-12",
+      "unit": "Hz",
+      "tolerance": "at k*: DVMn 1a-c in 2-12 Hz in at least 4 of the 5 draws",
+      "verdict": "fail",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16_graded.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16_graded",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
+      }
+    },
+    {
+      "id": "flight_snpp16_robustness.R1_survives_transmitter_uncertainty",
+      "description": "87 flipped connections on the path under test",
+      "independent": false,
+      "modelValue": "DVMn at k=7, flipped graph, >= 4 of 5 draws = 24.155833333333334, 16.328333333333333, 11.446666666666667, 15.234166666666667, 14.813333333333333; steer at k=7, flipped graph, every draw below 1 Hz = 0.12625, 0, 0.937857142857143, 0, 0.12625; b1 at k=7, flipped graph, every draw below 1 Hz = 0, 0, 0, 0, 0; dlmn at k=7, flipped graph, every draw below 1 Hz = 0, 0, 0, 0, 0",
+      "publishedValue": "2-12; <= 1",
+      "unit": "Hz",
+      "tolerance": "on the flipped graph at k=7: DVMn 1a-c in 2-12 Hz in at least 4 of 5 draws (first band), and steering MN, b1 MN and DLMn c-f each below 1 Hz in every draw (per_draw need 1.0; the check is strict, per_draw's edge is inclusive) (second band)",
+      "verdict": "fail",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16_robustness.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16_robustness",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_robustness/registration_v5.json",
+        "hash": "eb83b2b146d0ef74ed9fa6a5ac0358f50cc1d52680f912161ca57e93fb0911a4"
+      }
+    },
+    {
+      "id": "flight_snpp16_robustness.R2_selectivity_holds_across_cord_params",
+      "description": "selective at every setting; relay superclasses ['ascending_neuron', 'descending_neuron', 'vnc_intrinsic']",
+      "independent": false,
+      "modelValue": null,
+      "publishedValue": "<= 1",
+      "unit": "Hz",
+      "tolerance": "at every setting of the sweep, k=7: steering MN, b1 MN and DLMn c-f each below 1 Hz in every draw (per_draw need 1.0; the check is strict, per_draw's edge is inclusive)",
+      "verdict": "fail",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16_robustness.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16_robustness",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_robustness/registration_v5.json",
+        "hash": "eb83b2b146d0ef74ed9fa6a5ac0358f50cc1d52680f912161ca57e93fb0911a4"
+      }
+    },
+    {
+      "id": "flight_snpp16_robustness.R3_replicates_with_fresh_draws",
+      "description": "replication with fresh cell-identity and phase draws",
+      "independent": false,
+      "modelValue": null,
+      "publishedValue": "2-12",
+      "unit": "Hz",
+      "tolerance": "with fresh draws, k* is within 1 of 5 (no k below 4 in band and some k in 4..6 in band, 'in band at k' meaning DVMn 1a-c in 2-12 Hz per draw) and DVMn 1a-c at k=7 is in 2-12 Hz in at least 4 of 5 draws",
+      "verdict": "fail",
+      "citation": {
+        "text": "Harcombe and Wyman 1977; Hürkey et al. 2023, as cited for the DVMn 2-12 Hz band in benchmarks/flight_snpp16_robustness.py. Hürkey et al. 2023 — Hürkey S, Niemeyer N, Schleimer JH, Ryglewski S, Schreiber S, Duch C. Gap junctions desynchronize a neural circuit to stabilize insect flight. Nature 618:118-125 (2023). doi:10.1038/s41586-023-06099-0. PMID 37225999. The five DLM motor neurons (MN1-5) fire tonically, each only about every 20th to 40th wingbeat (Fig. 1a-c), in a desynchronised splay state; working range during tethered flight approximately 3-12 Hz (Fig. 1c). The 2-12 Hz band used by the flight benchmarks extends below this; the 2 Hz lower bound was not found in the text. [verify]",
+        "doi": "10.1038/s41586-023-06099-0",
+        "url": "https://doi.org/10.1038/s41586-023-06099-0"
+      },
+      "runRef": {
+        "bundle": "results/flight_snpp16_robustness",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_robustness/registration_v5.json",
+        "hash": "eb83b2b146d0ef74ed9fa6a5ac0358f50cc1d52680f912161ca57e93fb0911a4"
+      }
+    },
+    {
+      "id": "gf_escape.gf_spikes_per_response_1_to_2",
+      "description": "GF spikes per firing GF cell, bootstrap over responding trials",
+      "independent": false,
+      "modelValue": 1.59375,
+      "publishedValue": "1-2",
+      "unit": "spikes/cell",
+      "tolerance": "PASS if the 95% bootstrap interval of GF spikes per firing GF cell, over responding trials, lies within 1 to 2",
+      "verdict": "pass",
+      "citation": {
+        "text": "von Reyn et al. 2014 — von Reyn CR, Breads P, Peek MY, et al. A spike-timing mechanism for action selection. Nat Neurosci 17:962–970 (2014). GF fires at most a single spike per loom; most looms leave GF subthreshold; single spike suffices for takeoff.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/gf_escape",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
+      }
+    },
+    {
+      "id": "gf_escape.gf_response_prob_0.5_to_1",
+      "description": "trials with any GF spike, real+electrical arm",
+      "independent": false,
+      "modelValue": 0.8,
+      "publishedValue": "0.5-1",
+      "unit": "1",
+      "tolerance": "PASS if the Wilson 95% interval of the fraction of trials with any GF spike lies within 0.5 to 1",
+      "verdict": "pass",
+      "citation": {
+        "text": "von Reyn et al. 2014 — von Reyn CR, Breads P, Peek MY, et al. A spike-timing mechanism for action selection. Nat Neurosci 17:962–970 (2014). GF fires at most a single spike per loom; most looms leave GF subthreshold; single spike suffices for takeoff.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/gf_escape",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
+      }
+    },
+    {
+      "id": "gf_escape.gf_latency_10_60ms",
+      "description": "first GF spike after burst onset, bootstrap over responding trials. The stimulus is a 60 ms flat-rate burst (flycns.protocols.loom_protocol), not an expanding loom, so this is latency to burst onset, not to a loom",
+      "independent": true,
+      "modelValue": 36.70937499999954,
+      "publishedValue": "10-60",
+      "unit": "ms",
+      "tolerance": "PASS if the 95% bootstrap interval of first-GF-spike latency after burst onset lies within 10 to 60 ms",
+      "verdict": "pass",
+      "citation": {
+        "text": "von Reyn et al. 2014 — von Reyn CR, Breads P, Peek MY, et al. A spike-timing mechanism for action selection. Nat Neurosci 17:962–970 (2014). GF fires at most a single spike per loom; most looms leave GF subthreshold; single spike suffices for takeoff.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/gf_escape",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
+      }
+    },
+    {
+      "id": "gf_escape.ttmn_one_to_one",
+      "description": "sum of TTMn spikes per cell / sum of GF spikes per cell, trials resampled as (TTMn, GF) pairs",
+      "independent": false,
+      "modelValue": 1,
+      "publishedValue": "0.8-1.2",
+      "unit": "1",
+      "tolerance": "PASS if the 95% bootstrap interval of sum(TTMn spikes per cell) / sum(GF spikes per cell) lies within 0.8 to 1.2",
+      "verdict": "pass",
+      "citation": {
+        "text": "Tanouye & Wyman 1980 — Tanouye MA, Wyman RJ. Motor outputs of giant nerve fiber in Drosophila. J Neurophysiol 44:405–421 (1980). GF→TTM ~0.8–0.9 ms, GF→DLM ~1.4 ms latencies.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/gf_escape",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
+      }
+    },
+    {
+      "id": "gf_escape.ttmn_lag_0.5_1.5ms",
+      "description": "first TTMn spike minus first GF spike, bootstrap over trials where both fired",
+      "independent": false,
+      "modelValue": 0.9000000000000128,
+      "publishedValue": "0.5-1.5",
+      "unit": "ms",
+      "tolerance": "PASS if the 95% bootstrap interval of first TTMn spike minus first GF spike lies within 0.5 to 1.5 ms",
+      "verdict": "pass",
+      "citation": {
+        "text": "Tanouye & Wyman 1980 — Tanouye MA, Wyman RJ. Motor outputs of giant nerve fiber in Drosophila. J Neurophysiol 44:405–421 (1980). GF→TTM ~0.8–0.9 ms, GF→DLM ~1.4 ms latencies.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/gf_escape",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
+      }
+    },
+    {
+      "id": "gf_escape.cns_quiet",
+      "description": "one whole-run population rate (spikes per neuron per second over the whole real+electrical run): a readout with no trial structure, scored on its point value; band < 0.05 Hz",
+      "independent": false,
+      "modelValue": 0.006162048234643779,
+      "publishedValue": "< 0.05",
+      "unit": "Hz",
+      "tolerance": "PASS if the whole-run population rate of the real+electrical arm is below 0.05 Hz per neuron (one number with no trial structure, scored on its point value)",
+      "verdict": "pass",
+      "citation": {
+        "text": "w_scale was chosen on whole-CNS rate under a blind sensory drive (fit/select_wscale.py). escape cns_quiet is calibrated: the rule picks the largest quiet value (docs/CALIBRATION.md).",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/docs/CALIBRATION.md"
+      },
+      "runRef": {
+        "bundle": "results/gf_escape",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
+      }
+    },
+    {
+      "id": "gf_escape.electrical_necessary",
+      "description": "chemical-only TTMn per cell minus 0.1 x real TTMn per cell, per trial (n per arm); the arms are separate simulations, resampled independently (each arm draws the same per-trial loom gains from the same seed; ignoring that pairing widens the interval when both arms rise with gain)",
+      "independent": false,
+      "modelValue": -0.12000000000000002,
+      "publishedValue": "<= 0",
+      "unit": "spikes/cell",
+      "tolerance": "PASS if the 95% interval of (chemical-only TTMn per cell - 0.1 x real TTMn per cell), the two arms resampled independently, lies at or below 0; FAIL if above 0",
+      "verdict": "pass",
+      "citation": {
+        "text": "Allen et al. 2006 — Allen MJ, Godenschwege TA, Tanouye MA, Phelan P. Making an escape: development and function of the Drosophila giant fibre system. Semin Cell Dev Biol 17:31–41 (2006). GF–TTMn and GF–PSI shakB gap junctions.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/gf_escape",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
+      }
+    },
+    {
+      "id": "gf_escape.null_silent",
+      "description": "trials with any GF spike in the rewired null arm; band < 0.1",
+      "independent": false,
+      "modelValue": 0,
+      "publishedValue": "<= 0.1",
+      "unit": "1",
+      "tolerance": "PASS if the Wilson 95% interval of the fraction of rewired-null trials with any GF spike lies at or below 0.1",
+      "verdict": "pass",
+      "citation": {
+        "text": "Null GF hit rate below 0.1 (benchmarks/gf_escape.py). flycns/calibration.py: degree-preserving rewired null.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/benchmarks/gf_escape.py"
+      },
+      "runRef": {
+        "bundle": "results/gf_escape",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
+      }
+    },
+    {
+      "id": "gustatory_signed_map.S1_valence_signed_on_proboscis",
+      "description": "graph arithmetic over the fixed connectome (signed path products), no simulation and no random draws: appetitive mean +8.488e-04 > 0 and bitter mean -3.308e-04 below it",
+      "independent": false,
+      "modelValue": 0.0008488274460108292,
+      "publishedValue": "> 0",
+      "unit": "1",
+      "tolerance": "point record: on the proboscis-extension MNs (mean over MN9 and MN6), the mean cumulative signed influence of LB3a-c is above 0 AND the mean of LB1a-d is below it",
+      "verdict": "pass",
+      "citation": {
+        "text": "Tastekin I, de Haan Vicente I, Beresford RJ, Morris BJ, Beckett I, Schlegel P, Gkantia M, FlyEM Project Team, Cambridge Connectomics Group, Marin EC, Costa M, Jefferis GSXE, Ribeiro C 2026 — The complete gustatory connectome of adult Drosophila reveals how taste guides feeding, foraging, and social behavior. Cell 189:5527-5551. doi:10.1016/j.cell.2026.08.016. Companion to the MaleCNS paper. Labellar GRNs typed LB1-4 and assigned by driver-line anatomy (Fig. 2): LB1a-d bitter (Gr33a), LB3a water (ppk28), LB3b and LB3c sugar (Gr64f; LB3b also low salt, Ir56b), LB3d aversive high salt / heavy metal, proposed to inhibit attractive circuits via glutamate. All feeding motor neurons typed. Its effective connectivity is unsigned, which the authors note could over- or underestimate influence.",
+        "doi": "10.1016/j.cell.2026.08.016",
+        "url": "https://doi.org/10.1016/j.cell.2026.08.016"
+      },
+      "runRef": {
+        "bundle": "results/gustatory_signed_map",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gustatory_signed_map/registration_v5.json",
+        "hash": "162b23ac653634763adecf3bb397bc18d5d74b14d6d455f414690c27ab05f9b8"
+      }
+    },
+    {
+      "id": "gustatory_signed_map.S2_per_type_sign_agreement",
+      "description": "graph arithmetic over the fixed connectome (signed path products), no simulation and no random draws: 4 of 7 types have a signed influence on MN9 matching valence; 5 needed",
+      "independent": false,
+      "modelValue": 4,
+      "publishedValue": 5,
+      "unit": "types",
+      "tolerance": "point record: at least 5 of the 7 types LB3a-c, LB1a-d have cumulative signed influence on MN9 whose sign matches valence (appetitive > 0, bitter < 0)",
+      "verdict": "fail",
+      "citation": {
+        "text": "Tastekin I, de Haan Vicente I, Beresford RJ, Morris BJ, Beckett I, Schlegel P, Gkantia M, FlyEM Project Team, Cambridge Connectomics Group, Marin EC, Costa M, Jefferis GSXE, Ribeiro C 2026 — The complete gustatory connectome of adult Drosophila reveals how taste guides feeding, foraging, and social behavior. Cell 189:5527-5551. doi:10.1016/j.cell.2026.08.016. Companion to the MaleCNS paper. Labellar GRNs typed LB1-4 and assigned by driver-line anatomy (Fig. 2): LB1a-d bitter (Gr33a), LB3a water (ppk28), LB3b and LB3c sugar (Gr64f; LB3b also low salt, Ir56b), LB3d aversive high salt / heavy metal, proposed to inhibit attractive circuits via glutamate. All feeding motor neurons typed. Its effective connectivity is unsigned, which the authors note could over- or underestimate influence.",
+        "doi": "10.1016/j.cell.2026.08.016",
+        "url": "https://doi.org/10.1016/j.cell.2026.08.016"
+      },
+      "runRef": {
+        "bundle": "results/gustatory_signed_map",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gustatory_signed_map/registration_v5.json",
+        "hash": "162b23ac653634763adecf3bb397bc18d5d74b14d6d455f414690c27ab05f9b8"
+      }
+    },
+    {
+      "id": "gustatory_signed_map.S3_LB2_dominates_pharyngeal_pumping",
+      "description": "graph arithmetic over the fixed connectome (signed path products), no simulation and no random draws: |signed| on MN11D+MN11V, largest group LB3a-c",
+      "independent": false,
+      "modelValue": 0.0005703728317616442,
+      "publishedValue": "largest absolute cumulative signed influence",
+      "unit": "1",
+      "tolerance": "point record: LB2 (LB2a-d pooled) has the largest absolute cumulative signed influence on pharyngeal pumping (mean over MN11D and MN11V) among the labellar groups that have cells",
+      "verdict": "fail",
+      "citation": {
+        "text": "Tastekin I, de Haan Vicente I, Beresford RJ, Morris BJ, Beckett I, Schlegel P, Gkantia M, FlyEM Project Team, Cambridge Connectomics Group, Marin EC, Costa M, Jefferis GSXE, Ribeiro C 2026 — The complete gustatory connectome of adult Drosophila reveals how taste guides feeding, foraging, and social behavior. Cell 189:5527-5551. doi:10.1016/j.cell.2026.08.016. Companion to the MaleCNS paper. Labellar GRNs typed LB1-4 and assigned by driver-line anatomy (Fig. 2): LB1a-d bitter (Gr33a), LB3a water (ppk28), LB3b and LB3c sugar (Gr64f; LB3b also low salt, Ir56b), LB3d aversive high salt / heavy metal, proposed to inhibit attractive circuits via glutamate. All feeding motor neurons typed. Its effective connectivity is unsigned, which the authors note could over- or underestimate influence.",
+        "doi": "10.1016/j.cell.2026.08.016",
+        "url": "https://doi.org/10.1016/j.cell.2026.08.016"
+      },
+      "runRef": {
+        "bundle": "results/gustatory_signed_map",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/gustatory_signed_map/registration_v5.json",
+        "hash": "162b23ac653634763adecf3bb397bc18d5d74b14d6d455f414690c27ab05f9b8"
+      }
+    },
+    {
+      "id": "null_dc_auditory.N3_jo_gf_chemical_wiring_specific",
+      "description": "is the auditory circuit's readout wiring-specific against a degree-corrected null that can fire?",
+      "independent": false,
+      "modelValue": 3.644964135567696,
+      "publishedValue": "exceeds every null draw",
+      "unit": "mV",
+      "tolerance": "the real readout as a percentile of the null draws (stats.null_percentile): PASS if it exceeds every null draw (one-sided p < 1 / (draws + 1)); FAIL if it does not exceed the null median; UNRESOLVED in between, or if the null is not active by the alive rule (it cannot test anything), or if there are no null draws",
+      "verdict": "unresolved",
+      "citation": {
+        "text": "Pézier et al. 2014 — Pézier A, Jezzini SH, Marie B, Blagburn JM. Engrailed alters the specificity of synaptic connections of Drosophila auditory neurons with the giant fiber. J Neurosci 34:11691 (2014). Sound-detecting JONs form MIXED electrical and chemical synaptic inputs onto the GF dendrite.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/null_dc_auditory",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/null_dc_auditory/registration_v5.json",
+        "hash": "b64f82b31b1b47b13f57932fb09230a2299a0a446ca89e095818cc0fc6e1df42"
+      }
+    },
+    {
+      "id": "null_dc_escape.N1_escape_gf_wiring_specific",
+      "description": "is the escape circuit's readout wiring-specific against a degree-corrected null that can fire?",
+      "independent": false,
+      "modelValue": 0.8,
+      "publishedValue": "exceeds every null draw",
+      "unit": "1",
+      "tolerance": "the real readout as a percentile of the null draws (stats.null_percentile): PASS if it exceeds every null draw (one-sided p < 1 / (draws + 1)); FAIL if it does not exceed the null median; UNRESOLVED in between, or if the null is not active by the alive rule (it cannot test anything), or if there are no null draws",
+      "verdict": "pass",
+      "citation": {
+        "text": "von Reyn et al. 2014 — von Reyn CR, Breads P, Peek MY, et al. A spike-timing mechanism for action selection. Nat Neurosci 17:962–970 (2014). GF fires at most a single spike per loom; most looms leave GF subthreshold; single spike suffices for takeoff.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/null_dc_escape",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/null_dc_escape/registration_v5.json",
+        "hash": "b64f82b31b1b47b13f57932fb09230a2299a0a446ca89e095818cc0fc6e1df42"
+      }
+    },
+    {
+      "id": "null_dc_song.N2_song_pmp2_wiring_specific",
+      "description": "is the song circuit's readout wiring-specific against a degree-corrected null that can fire?",
+      "independent": false,
+      "modelValue": 8.166666666666666,
+      "publishedValue": "exceeds every null draw",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "the real readout as a percentile of the null draws (stats.null_percentile): PASS if it exceeds every null draw (one-sided p < 1 / (draws + 1)); FAIL if it does not exceed the null median; UNRESOLVED in between, or if the null is not active by the alive rule (it cannot test anything), or if there are no null draws",
+      "verdict": "unresolved",
+      "citation": {
+        "text": "pC1/pC1x in the male CNS (2026) — Current Biology 36:4697-4716 (21 September 2026), companion to the MaleCNS paper; doi:10.1016/j.cub.2026.08.013. 48 male pC1/pC1x cell types characterised; line-by-line optogenetic activation and silencing with song recording (Fig. 5): pC1_13 and pC1_14 enhance pulse and suppress sine, pC1_14a alone necessary and sufficient for pulse, pC1_15 with pC1_16 suppress both. Song command neurons pMP2 (pulse), DNp13 (sine), pIP10 (both). The authors conclude many activation phenotypes cannot be explained by chemical synaptic connections and transmitter predictions alone. Literature names for DNp13, its male-specific inputs and pIP10 (RESULTS.md section 2, \"A new prediction\"). The name-to-paper pairs come from MaleCNS's synonyms annotation; where a name could not be found in the paper's text it is marked [verify name].",
+        "doi": "10.1016/j.cub.2026.08.013",
+        "url": "https://doi.org/10.1016/j.cub.2026.08.013"
+      },
+      "runRef": {
+        "bundle": "results/null_dc_song",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/null_dc_song/registration_v5.json",
+        "hash": "b64f82b31b1b47b13f57932fb09230a2299a0a446ca89e095818cc0fc6e1df42"
+      }
+    },
+    {
+      "id": "null_strict.S1_escape_null_silent_superclass",
+      "description": "GF hit on the superclass null: 0 of 40 trials (Wilson). The superclass null is nearly silent on the real data (whole-CNS rate here: null 2.272e-05 Hz vs real 0.006162 Hz, see the report), so a silent readout on it says little about wiring specificity; the degree-corrected null distribution (benchmarks/null_distribution.py) is the informative version.",
+      "independent": false,
+      "modelValue": 0,
+      "publishedValue": "<= 0.1",
+      "unit": "1",
+      "tolerance": "giant fiber hit rate on the superclass null, k of 40 trials, Wilson 95% interval: PASS if it lies at or below 0.1 (the threshold of gf_escape's null_silent)",
+      "verdict": "pass",
+      "citation": {
+        "text": "von Reyn et al. 2014 — von Reyn CR, Breads P, Peek MY, et al. A spike-timing mechanism for action selection. Nat Neurosci 17:962–970 (2014). GF fires at most a single spike per loom; most looms leave GF subthreshold; single spike suffices for takeoff.",
+        "url": "https://github.com/IONOFIELD/FLYCNS/blob/bbc931cd619675e76590851350930e749e256aa7/REFERENCES.md"
+      },
+      "runRef": {
+        "bundle": "results/null_strict",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/null_strict/registration_v5.json",
+        "hash": "e3c8a8a2c96db22e36a984ae39d6025a383e541a465f550d01025b45f19bf3ec"
+      }
+    },
+    {
+      "id": "null_strict.S2_pc1_null_silent_superclass",
+      "description": "pMP2 per pulse under pC1_14a at 100 Hz on the superclass null, bootstrap over pulses. The superclass null is nearly silent on the real data (whole-CNS rate here: null 0.0003892 Hz vs real 0.01917 Hz, see the report), so a silent readout on it says little about wiring specificity; the degree-corrected null distribution (benchmarks/null_distribution.py) is the informative version.",
+      "independent": false,
+      "modelValue": 0,
+      "publishedValue": "<= 0.1",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "pMP2 spikes/cell/pulse under pC1_14a at 100 Hz on the superclass null, bootstrap over pulses: PASS if the 95% interval lies at or below 0.1 (the threshold of pc1_song P4)",
+      "verdict": "pass",
+      "citation": {
+        "text": "pC1/pC1x in the male CNS (2026) — Current Biology 36:4697-4716 (21 September 2026), companion to the MaleCNS paper; doi:10.1016/j.cub.2026.08.013. 48 male pC1/pC1x cell types characterised; line-by-line optogenetic activation and silencing with song recording (Fig. 5): pC1_13 and pC1_14 enhance pulse and suppress sine, pC1_14a alone necessary and sufficient for pulse, pC1_15 with pC1_16 suppress both. Song command neurons pMP2 (pulse), DNp13 (sine), pIP10 (both). The authors conclude many activation phenotypes cannot be explained by chemical synaptic connections and transmitter predictions alone. Literature names for DNp13, its male-specific inputs and pIP10 (RESULTS.md section 2, \"A new prediction\"). The name-to-paper pairs come from MaleCNS's synonyms annotation; where a name could not be found in the paper's text it is marked [verify name].",
+        "doi": "10.1016/j.cub.2026.08.013",
+        "url": "https://doi.org/10.1016/j.cub.2026.08.013"
+      },
+      "runRef": {
+        "bundle": "results/null_strict",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/null_strict/registration_v5.json",
+        "hash": "e3c8a8a2c96db22e36a984ae39d6025a383e541a465f550d01025b45f19bf3ec"
+      }
+    },
+    {
+      "id": "pc1_song.P1_pc1_14a_pulse_over_sine",
+      "description": "does a signed spiking simulation reproduce the excitatory pC1 song phenotypes that static connectivity could not explain?",
+      "independent": true,
+      "modelValue": "pMP2 spikes/cell/pulse, bootstrap over pulses = 8.35; DNp13 is silent in every arm (0 spikes in every pulse of every group and rate on the real net... = 8.35",
+      "publishedValue": ">= 0.5",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "conjunction, pC1_14a at 100 Hz: (a) pMP2 spikes/cell/pulse, bootstrap over pulses, 95% interval at or above 0.5; (b) pMP2 minus DNp13 paired per pulse, bootstrap over pulses, 95% interval above 0, UNRESOLVED (not scorable) if DNp13 fires in no pulse of any group and rate on the real network; PASS only if both parts pass",
+      "verdict": "unresolved",
+      "citation": {
+        "text": "pC1/pC1x in the male CNS (2026) — Current Biology 36:4697-4716 (21 September 2026), companion to the MaleCNS paper; doi:10.1016/j.cub.2026.08.013. 48 male pC1/pC1x cell types characterised; line-by-line optogenetic activation and silencing with song recording (Fig. 5): pC1_13 and pC1_14 enhance pulse and suppress sine, pC1_14a alone necessary and sufficient for pulse, pC1_15 with pC1_16 suppress both. Song command neurons pMP2 (pulse), DNp13 (sine), pIP10 (both). The authors conclude many activation phenotypes cannot be explained by chemical synaptic connections and transmitter predictions alone. Literature names for DNp13, its male-specific inputs and pIP10 (RESULTS.md section 2, \"A new prediction\"). The name-to-paper pairs come from MaleCNS's synonyms annotation; where a name could not be found in the paper's text it is marked [verify name].",
+        "doi": "10.1016/j.cub.2026.08.013",
+        "url": "https://doi.org/10.1016/j.cub.2026.08.013"
+      },
+      "runRef": {
+        "bundle": "results/pc1_song",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/pc1_song/registration_v5.json",
+        "hash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c"
+      }
+    },
+    {
+      "id": "pc1_song.P2_pc1_13_14_pulse_over_sine",
+      "description": "does a signed spiking simulation reproduce the excitatory pC1 song phenotypes that static connectivity could not explain?",
+      "independent": true,
+      "modelValue": "pMP2 spikes/cell/pulse, bootstrap over pulses = 11.75; DNp13 is silent in every arm (0 spikes in every pulse of every group and rate on the real net... = 11.75",
+      "publishedValue": ">= 0.5",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "conjunction, pC1_13_14 at 100 Hz: (a) pMP2 spikes/cell/pulse, bootstrap over pulses, 95% interval at or above 0.5; (b) pMP2 minus DNp13 paired per pulse, bootstrap over pulses, 95% interval above 0, UNRESOLVED (not scorable) if DNp13 fires in no pulse of any group and rate on the real network; PASS only if both parts pass",
+      "verdict": "unresolved",
+      "citation": {
+        "text": "pC1/pC1x in the male CNS (2026) — Current Biology 36:4697-4716 (21 September 2026), companion to the MaleCNS paper; doi:10.1016/j.cub.2026.08.013. 48 male pC1/pC1x cell types characterised; line-by-line optogenetic activation and silencing with song recording (Fig. 5): pC1_13 and pC1_14 enhance pulse and suppress sine, pC1_14a alone necessary and sufficient for pulse, pC1_15 with pC1_16 suppress both. Song command neurons pMP2 (pulse), DNp13 (sine), pIP10 (both). The authors conclude many activation phenotypes cannot be explained by chemical synaptic connections and transmitter predictions alone. Literature names for DNp13, its male-specific inputs and pIP10 (RESULTS.md section 2, \"A new prediction\"). The name-to-paper pairs come from MaleCNS's synonyms annotation; where a name could not be found in the paper's text it is marked [verify name].",
+        "doi": "10.1016/j.cub.2026.08.013",
+        "url": "https://doi.org/10.1016/j.cub.2026.08.013"
+      },
+      "runRef": {
+        "bundle": "results/pc1_song",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/pc1_song/registration_v5.json",
+        "hash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c"
+      }
+    },
+    {
+      "id": "pc1_song.P3_14a_exceeds_15_16_on_pulse",
+      "description": "pMP2 under pC1_14a minus under pC1_15_16: two separate simulations, each resampled over its own pulses (10 and 10)",
+      "independent": true,
+      "modelValue": 8.35,
+      "publishedValue": "> 0",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "pMP2 under pC1_14a minus under pC1_15_16, both at 100 Hz: two separate simulations, each resampled over its own pulses: PASS if the 95% interval lies above 0",
+      "verdict": "pass",
+      "citation": {
+        "text": "pC1/pC1x in the male CNS (2026) — Current Biology 36:4697-4716 (21 September 2026), companion to the MaleCNS paper; doi:10.1016/j.cub.2026.08.013. 48 male pC1/pC1x cell types characterised; line-by-line optogenetic activation and silencing with song recording (Fig. 5): pC1_13 and pC1_14 enhance pulse and suppress sine, pC1_14a alone necessary and sufficient for pulse, pC1_15 with pC1_16 suppress both. Song command neurons pMP2 (pulse), DNp13 (sine), pIP10 (both). The authors conclude many activation phenotypes cannot be explained by chemical synaptic connections and transmitter predictions alone. Literature names for DNp13, its male-specific inputs and pIP10 (RESULTS.md section 2, \"A new prediction\"). The name-to-paper pairs come from MaleCNS's synonyms annotation; where a name could not be found in the paper's text it is marked [verify name].",
+        "doi": "10.1016/j.cub.2026.08.013",
+        "url": "https://doi.org/10.1016/j.cub.2026.08.013"
+      },
+      "runRef": {
+        "bundle": "results/pc1_song",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/pc1_song/registration_v5.json",
+        "hash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c"
+      }
+    },
+    {
+      "id": "pc1_song.P4_null_silent",
+      "description": "pMP2 on the rewired null, bootstrap over pulses",
+      "independent": false,
+      "modelValue": 0,
+      "publishedValue": "<= 0.1",
+      "unit": "spikes/cell/pulse",
+      "tolerance": "pMP2 under pC1_14a at 100 Hz on the rewired null, bootstrap over pulses: PASS if the 95% interval lies at or below 0.1 spikes/cell/pulse",
+      "verdict": "pass",
+      "citation": {
+        "text": "pC1/pC1x in the male CNS (2026) — Current Biology 36:4697-4716 (21 September 2026), companion to the MaleCNS paper; doi:10.1016/j.cub.2026.08.013. 48 male pC1/pC1x cell types characterised; line-by-line optogenetic activation and silencing with song recording (Fig. 5): pC1_13 and pC1_14 enhance pulse and suppress sine, pC1_14a alone necessary and sufficient for pulse, pC1_15 with pC1_16 suppress both. Song command neurons pMP2 (pulse), DNp13 (sine), pIP10 (both). The authors conclude many activation phenotypes cannot be explained by chemical synaptic connections and transmitter predictions alone. Literature names for DNp13, its male-specific inputs and pIP10 (RESULTS.md section 2, \"A new prediction\"). The name-to-paper pairs come from MaleCNS's synonyms annotation; where a name could not be found in the paper's text it is marked [verify name].",
+        "doi": "10.1016/j.cub.2026.08.013",
+        "url": "https://doi.org/10.1016/j.cub.2026.08.013"
+      },
+      "runRef": {
+        "bundle": "results/pc1_song",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/pc1_song/registration_v5.json",
+        "hash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c"
+      }
+    },
+    {
+      "id": "sugar_laterality.L1_sugar_contralateral_bias",
+      "description": "graph arithmetic over the fixed connectome (signed path products from explicitly sided afferents), no simulation and no random draws; estimate is the smaller contra/ipsi ratio of the two sides (needs >= 1.10 with both positive): L afferents 3.3477062301493032, R afferents 1.7349626892139418",
+      "independent": false,
+      "modelValue": 1.7349626892139418,
+      "publishedValue": 1.1,
+      "unit": "1",
+      "tolerance": "point record: for the left and for the right sugar afferents separately, cumulative signed influence on the contralateral and on the ipsilateral MN9 are both above 0 and contralateral >= 1.10 x ipsilateral; PASS only if both sides do",
+      "verdict": "pass",
+      "citation": {
+        "text": "Shiu et al. 2024 (Nature 634:210-219) predicted that activating labellar sugar GRNs on one side drives the contralateral MN9 more strongly than the ipsilateral one. Tastekin, de Haan Vicente et al. 2026 (Cell 189:5527-5551, Fig. 2) identifies LB3b and LB3c as the sugar-sensing labellar types.",
+        "url": "https://doi.org/10.1038/s41586-024-07763-9",
+        "doi": "10.1038/s41586-024-07763-9"
+      },
+      "runRef": {
+        "bundle": "results/sugar_laterality",
+        "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
+        "seed": 0
+      },
+      "registration": {
+        "file": "results/sugar_laterality/registration_v5.json",
+        "hash": "29080f77161afbf930c49007a21dfde28f9ec9bba2c777abe4383294be3cfc5c"
+      }
+    }
+  ],
+  "totals": {
+    "scored": 53,
+    "pass": 29,
+    "fail": 18,
+    "unresolved": 6,
+    "independent": {
+      "scored": 19,
+      "pass": 5,
+      "fail": 11,
+      "unresolved": 3
+    }
+  }
+}

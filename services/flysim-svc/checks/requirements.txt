@@ -1,0 +1,3 @@
+# What the WP9 checks tests were run with (Python 3.12). The builder itself is the standard library.
+jsonschema>=4.26,<5
+pytest>=9,<10
