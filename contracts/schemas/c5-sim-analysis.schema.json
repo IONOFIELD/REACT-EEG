@@ -15,9 +15,9 @@
       "additionalProperties": false,
       "required": ["bundle", "flycnsSha", "modelHash", "seed"],
       "properties": {
-        "bundle": { "type": "string", "minLength": 1, "description": "Bundle name, e.g. FLYCNS-SIM-1A2B3C-20260101-001." },
-        "flycnsSha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
-        "modelHash": { "$ref": "#/$defs/sha256" },
+        "bundle": { "type": "string", "minLength": 1, "description": "Run bundle name (e.g. FLYCNS-SIM-1A2B3C-20260101-001), or, in a check, the FLYCNS results folder of the benchmark run (e.g. results/gf_escape)." },
+        "flycnsSha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$", "description": "FLYCNS commit the run was made at." },
+        "modelHash": { "$ref": "#/$defs/sha256", "description": "FLYCNS registry.model_state()['hash']: MODEL_FILES only, no benchmark scripts. The same value as C2 simulation.modelHash and C1 provenance.modelHash, so runs and checks on the same frozen model compare equal." },
         "seed": { "type": "integer", "minimum": 0 }
       }
     },
@@ -204,7 +204,14 @@
           "type": "object", "additionalProperties": false, "required": ["text"],
           "properties": { "text": { "type": "string", "minLength": 1 }, "doi": { "type": "string", "pattern": "^10\\." }, "url": { "type": "string", "pattern": "^https://" } }
         },
-        "runRef": { "$ref": "#/$defs/runRef" }
+        "runRef": { "$ref": "#/$defs/runRef" },
+        "registration": {
+          "description": "The benchmark's frozen FLYCNS registration: hash = registry.model_state(scripts=<the benchmark's scripts>)['hash']. Differs per benchmark; runRef.modelHash does not.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "hash"],
+          "properties": { "file": { "type": "string", "minLength": 1 }, "hash": { "$ref": "#/$defs/sha256" } }
+        }
       }
     },
     "checks": {
