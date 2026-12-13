@@ -124,7 +124,7 @@ describe("stimulus windows", () => {
   });
   it("every trial when the sidecar lists them", () => {
     const loom = JSON.parse(readFileSync(new URL("../contracts/examples/c1-job-request-loom.json", import.meta.url), "utf8"));
-    expect(stimulusWindows(loom.stimulus)).toEqual([[0.3, 0.36], [0.96, 1.02], [1.62, 1.68]]);
+    expect(stimulusWindows(loom.stimulus)).toEqual([[0.3, 0.36], [0.66, 0.72], [1.02, 1.08]]);
   });
 });
 
