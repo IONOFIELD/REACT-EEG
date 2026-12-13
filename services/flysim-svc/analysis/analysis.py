@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-PRODUCER = {"name": "flysim-svc/analysis", "version": "0.1.0"}
+PRODUCER = {"name": "flysim-svc/analysis", "version": "0.2.0"}
 GROUP_COLUMN = {"neuropil": "primaryRoi", "cellType": "type", "superclass": "superclass"}
 
 
@@ -94,8 +94,18 @@ def compute_latency(spike_unit, spike_t_s, units, duration_s, *, stimulus_on_ms,
     n_bins = _whole_bins(duration_s * 1000.0, bin_ms, "latency")
     keys, gidx, n_units = _group_index(units, grouping)
     r = _rates(u, t, gidx, n_units, len(keys), bin_ms, 0.0, n_bins)
-    b0, b1 = int(round(baseline_ms[0] / bin_ms)), int(round(baseline_ms[1] / bin_ms))
-    onset = int(np.floor(stimulus_on_ms / bin_ms + 1e-9))
+    return _latency_section(r, keys, n_units, grouping=grouping, t_start_ms=0.0, bin_ms=bin_ms,
+                            stimulus_on_ms=stimulus_on_ms, baseline_ms=baseline_ms, k=k, consecutive_bins=consecutive_bins)
+
+
+def _latency_section(r, keys, n_units, *, grouping, t_start_ms, bin_ms, stimulus_on_ms, baseline_ms, k,
+                     consecutive_bins) -> dict:
+    """The baseline-threshold rule on rates r[g, b] whose bin 0 starts at t_start_ms. Shared by the
+    whole-run latency and the trial-aligned one so both follow the same rule."""
+    n_bins = r.shape[1]
+    b0 = int(round((baseline_ms[0] - t_start_ms) / bin_ms))
+    b1 = int(round((baseline_ms[1] - t_start_ms) / bin_ms))
+    onset = int(np.floor((stimulus_on_ms - t_start_ms) / bin_ms + 1e-9))
     groups = []
     for i, key in enumerate(keys):
         if n_units[i] == 0:
@@ -108,7 +118,7 @@ def compute_latency(spike_unit, spike_t_s, units, duration_s, *, stimulus_on_ms,
         for j, a in enumerate(above):
             run = run + 1 if a else 0
             if run == consecutive_bins:
-                lat = float((onset + j - consecutive_bins + 1) * bin_ms - stimulus_on_ms)
+                lat = float((onset + j - consecutive_bins + 1) * bin_ms + t_start_ms - stimulus_on_ms)
                 break
         groups.append({"key": key, "latencyMs": lat, "peakRateHz": float(r[i, onset:].max()) if onset < n_bins else 0.0})
     groups.sort(key=lambda g: (g["latencyMs"] is None, g["latencyMs"] if g["latencyMs"] is not None else 0.0, g["key"]))
@@ -116,6 +126,57 @@ def compute_latency(spike_unit, spike_t_s, units, duration_s, *, stimulus_on_ms,
             "rule": {"kind": "baseline-threshold", "k": float(k), "consecutiveBins": int(consecutive_bins),
                      "binMs": float(bin_ms), "baselineMs": [float(baseline_ms[0]), float(baseline_ms[1])]},
             "groups": groups}
+
+
+def compute_trials(spike_unit, spike_t_s, units, duration_s, *, onsets_ms, pre_ms, post_ms, grouping="neuropil",
+                   bin_ms=5.0, latency_bin_ms=1.0, k=3.0, consecutive_bins=2) -> dict:
+    """C5 trials: spikes cut into [onset - pre, onset + post) around every onset and pooled.
+    rate = spikes / (nUnits * nTrials * bin). Times in the result are ms from trial onset.
+    Windows may overlap if the caller asks for it; compute_analysis chooses them so they do not."""
+    u, t = _check_inputs(spike_unit, spike_t_s, units, duration_s)
+    onsets = [float(x) for x in onsets_ms]
+    if len(onsets) < 2:
+        raise ValueError("trial alignment needs at least 2 onsets")
+    if any(b <= a for a, b in zip(onsets, onsets[1:])):
+        raise ValueError("onsets must be ascending")
+    if pre_ms <= 0 or post_ms <= 0:
+        raise ValueError("pre_ms and post_ms must be positive (pre is the baseline)")
+    if onsets[0] - pre_ms < -1e-9 or onsets[-1] + post_ms > duration_s * 1000.0 + 1e-9:
+        raise ValueError("a trial window falls outside the run")
+    n_bins = _whole_bins(pre_ms + post_ms, bin_ms, "trials psth")
+    n_lat = _whole_bins(pre_ms + post_ms, latency_bin_ms, "trials latency")
+    t_ms = t * 1000.0
+    pu, pt = [], []
+    for on in onsets:
+        sel = (t_ms >= on - pre_ms) & (t_ms < on + post_ms)
+        pu.append(u[sel]); pt.append((t_ms[sel] - on) / 1000.0)
+    pu = np.concatenate(pu) if pu else np.zeros(0, np.int64)
+    pt = np.concatenate(pt) if pt else np.zeros(0)
+    keys, gidx, n_units = _group_index(units, grouping)
+    n = len(onsets)
+    r = _rates(pu, pt, gidx, n_units, len(keys), bin_ms, -pre_ms, n_bins) / n
+    rl = _rates(pu, pt, gidx, n_units, len(keys), latency_bin_ms, -pre_ms, n_lat) / n
+    base = (-float(pre_ms), 0.0)
+    psth = {"grouping": grouping, "binMs": float(bin_ms), "tStartMs": -float(pre_ms), "nBins": n_bins,
+            "baselineMs": list(base),
+            "groups": [{"key": kk, "nUnits": int(n_units[i]), "rateHz": [float(x) for x in r[i]]}
+                       for i, kk in enumerate(keys) if n_units[i] > 0]}
+    latency = _latency_section(rl, keys, n_units, grouping=grouping, t_start_ms=-pre_ms, bin_ms=latency_bin_ms,
+                               stimulus_on_ms=0.0, baseline_ms=base, k=k, consecutive_bins=consecutive_bins)
+    return {"nTrials": n, "onsetsMs": onsets, "preMs": float(pre_ms), "postMs": float(post_ms),
+            "psth": psth, "latency": latency}
+
+
+def trial_windows(trials: list[dict], duration_s: float, *, bin_ms=5.0, max_pre_ms=200.0):
+    """Default (pre, post) for a schedule: pre up to max_pre_ms of baseline, post up to the next onset,
+    both whole bins and inside the run, so trial windows never overlap."""
+    onsets = [float(tr["onMs"]) for tr in trials]
+    spacing = min(b - a for a, b in zip(onsets, onsets[1:]))
+    pre = min(max_pre_ms, onsets[0], spacing / 2)
+    pre = np.floor(pre / bin_ms + 1e-9) * bin_ms
+    post = min(spacing - pre, duration_s * 1000.0 - onsets[-1])
+    post = np.floor(post / bin_ms + 1e-9) * bin_ms
+    return float(pre), float(post)
 
 
 def compute_cascade(spike_unit, spike_t_s, units, edges: pd.DataFrame, duration_s, *, max_hops=6,
@@ -189,6 +250,13 @@ def compute_analysis(spike_unit, spike_t_s, units, duration_s, *, run_ref: dict,
         out["latency"] = compute_latency(spike_unit, spike_t_s, units, duration_s, stimulus_on_ms=on, grouping=grouping, baseline_ms=base)
         if len(out["psth"]["groups"]) >= 2:
             out["population"] = compute_population(out["psth"], run_ref)
+    trials = stimulus.get("trials") or []
+    if len(trials) >= 2:
+        pre, post = trial_windows(trials, duration_s, bin_ms=psth_bin_ms)
+        if pre > 0 and post > 0:
+            out["trials"] = compute_trials(spike_unit, spike_t_s, units, duration_s,
+                                           onsets_ms=[tr["onMs"] for tr in trials], pre_ms=pre, post_ms=post,
+                                           grouping=grouping, bin_ms=psth_bin_ms)
     if edges is not None and units["stimulated"].fillna(False).astype(bool).any():
         out["cascade"] = compute_cascade(spike_unit, spike_t_s, units, edges, duration_s)
     return out

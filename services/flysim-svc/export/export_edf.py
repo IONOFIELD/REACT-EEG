@@ -145,16 +145,37 @@ def write_sim_edf(path, traces: RoiTraces, annotations: list[dict], *, start: da
     return info, int(pad)
 
 
+def stimulus_windows(stimulus: dict) -> list[tuple[float, float]]:
+    """Every (onMs, offMs) that ran: C1/C2 stimulus.trials, or the single onMs/offMs window.
+    Applies the contract's trial rules (first = onMs/offMs, each on < off, in order, no overlap)."""
+    trials = stimulus.get("trials")
+    if not trials:
+        return [(float(stimulus["onMs"]), float(stimulus["offMs"]))]
+    w = [(float(t["onMs"]), float(t["offMs"])) for t in trials]
+    if w[0] != (float(stimulus["onMs"]), float(stimulus["offMs"])):
+        raise ValueError("stimulus.trials[0] differs from onMs/offMs")
+    for i, (a, b) in enumerate(w):
+        if a >= b:
+            raise ValueError(f"stimulus trial {i}: onMs >= offMs")
+        if i and a < w[i - 1][1]:
+            raise ValueError(f"stimulus trial {i} overlaps or precedes trial {i - 1}")
+    return w
+
+
 def stimulus_annotations(stimulus: dict) -> list[dict]:
-    """Stimulus on (with its duration) and off, as REACT Note annotations. Times in seconds."""
-    on, off = stimulus["onMs"] / 1000.0, stimulus["offMs"] / 1000.0
+    """Stimulus on (with its duration) and off for every trial, as REACT Note annotations. Times in seconds."""
     what = ",".join(stimulus.get("types") or []) or f"{len(stimulus.get('bodyIds') or [])} cells"
     for txt in (what,):
         if not txt.isascii() or any(c in txt for c in "\x00\x14\x15"):
             raise ValueError("stimulus label must be plain ASCII")
     note = dict(type="Note", code="NOTE", channel=-1)
-    return [dict(time=on, duration=(stimulus["offMs"] - stimulus["onMs"]) / 1000.0, text=f"stim on: {what} {stimulus['rateHz']:g} Hz", **note),
-            dict(time=off, duration=0.0, text=f"stim off: {what}", **note)]
+    w = stimulus_windows(stimulus)
+    out = []
+    for i, (on, off) in enumerate(w):
+        tag = f" trial {i + 1}/{len(w)}" if len(w) > 1 else ""
+        out += [dict(time=on / 1000.0, duration=(off - on) / 1000.0, text=f"stim on: {what} {stimulus['rateHz']:g} Hz{tag}", **note),
+                dict(time=off / 1000.0, duration=0.0, text=f"stim off: {what}{tag}", **note)]
+    return out
 
 
 # ── spikes.h5 ────────────────────────────────────────────────────────────────────────────────────
@@ -177,13 +198,13 @@ def write_spikes_h5(path, spike_unit, spike_t_s, units, duration_s, stimulus, pr
         fields[col] = units[col].fillna("").astype(str).to_numpy() if col in units else np.full(len(body), "")
     for col in ["stimulated", "silenced"]:
         fields[col] = units[col].fillna(False).to_numpy(dtype=bool) if col in units else np.zeros(len(body), bool)
-    on, off = stimulus["onMs"] / 1000.0, stimulus["offMs"] / 1000.0
+    w = np.array(stimulus_windows(stimulus)) / 1000.0
     data = td.Data(brainset="flycns_sim", session=Path(path).name.split(".")[0], subject="malecns_v1.0_lif",
                    spikes=spikes, units=td.ArrayDict(**fields),
                    trials=td.Interval(start=np.array([0.0]), end=np.array([float(duration_s)]),
                                       condition=np.array(["run"])),
-                   stim=td.Interval(start=np.array([on]), end=np.array([off]),
-                                    rate_hz=np.array([float(stimulus["rateHz"])], dtype="f4")),
+                   stim=td.Interval(start=w[:, 0].copy(), end=w[:, 1].copy(),
+                                    rate_hz=np.full(len(w), float(stimulus["rateHz"]), dtype="f4")),
                    domain=whole)
     with h5py.File(path, "w") as h:
         data.to_hdf5(h)
@@ -279,7 +300,7 @@ def export_sim_dataset(out_dir, *, traces: RoiTraces, spike_unit, spike_t_s, uni
     run_key.update(signalModel=traces.signal_model, signalParams=traces.params)
     base = sim_filename(run_key, start.year, seq)
     edf, h5, side = out_dir / f"{base}.edf", out_dir / f"{base}.spikes.h5", out_dir / f"{base}.sim.json"
-    if sim["stimulus"]["offMs"] / 1000.0 > traces.duration_s:
+    if stimulus_windows(sim["stimulus"])[-1][1] / 1000.0 > traces.duration_s:
         raise ValueError("stimulus offMs is after the end of the run")
     annotations = stimulus_annotations(sim["stimulus"])
     # build + validate the sidecar first with provisional ranges, so a contract error writes nothing
