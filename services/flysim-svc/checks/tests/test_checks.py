@@ -89,8 +89,12 @@ def test_every_check_has_a_citation_and_a_run():
         ref = item["runRef"]
         assert ref["bundle"].startswith("results/")
         assert ref["flycnsSha"]
-        assert len(ref["modelHash"]) == 64
+        assert ref["modelHash"] == _document()["source"]["modelHash"]
         assert ref["seed"] == 0
+        reg = item["registration"]
+        assert reg["file"].startswith("results/") and reg["file"].endswith(".json")
+        assert len(reg["hash"]) == 64
+        assert reg["hash"] != ref["modelHash"]
 
 
 def test_source_is_generation_5_at_the_pinned_commit():
@@ -115,6 +119,17 @@ def test_format_band():
     assert build_checks.format_band([None, 0.1]) == "<= 0.1"
     assert build_checks.format_band([0, 100], lower_exclusive=True) == "(0, 100]"
     assert build_checks.format_band([10, 60]) == "10-60"
+
+
+def test_full_sha_names_a_shallow_clone(monkeypatch):
+    class Result:
+        returncode = 128
+        stderr = "fatal: Needed a single revision\n"
+        stdout = ""
+
+    monkeypatch.setattr(build_checks.subprocess, "run", lambda *args, **kwargs: Result())
+    with pytest.raises(RuntimeError, match="git fetch --unshallow"):
+        build_checks.full_sha(Path("/tmp/flycns-src"), "65ce101")
 
 
 def test_headline_guard_refuses_a_mismatch():

@@ -5,9 +5,10 @@
 Reads generation-5 bench outputs the way benchmarks/summarize.py does: every
 results/*/report.json, scored checks only (a null check value is reported, not
 scored). Roles come from flycns/calibration.py. Pass rules come from the
-registration file the report names. The model hash is FLYCNS's own
-registry.model_state of MODEL_FILES (no benchmark script), line endings
-normalised, at the pinned tree.
+registration file the report names. source.modelHash and every runRef.modelHash
+are FLYCNS's registry.model_state of MODEL_FILES only (no benchmark script),
+line endings normalised, at the pinned tree. check.registration holds that
+benchmark's registration file and its script-inclusive hash.
 
 The headline totals are FLYCNS's, from results/SUITE.md at bbc931c. If the
 extracted verdicts do not add up to those totals, this script raises and
@@ -417,8 +418,14 @@ def verdict_of(value, uncertainty: dict) -> str:
 def full_sha(flycns: Path, short: str) -> str:
     run = subprocess.run(
         ["git", "-C", str(flycns), "rev-parse", short],
-        check=True, capture_output=True, text=True,
+        capture_output=True, text=True,
     )
+    if run.returncode != 0:
+        detail = (run.stderr or run.stdout or "").strip()
+        raise RuntimeError(
+            "FLYCNS checkout needs full history (git fetch --unshallow)"
+            + (f": {detail}" if detail else "")
+        )
     return run.stdout.strip()
 
 
@@ -500,12 +507,18 @@ def extract(flycns: Path) -> dict:
         short = provenance.get("git_commit") or ""
         if short not in sha_cache:
             sha_cache[short] = full_sha(flycns, short)
+        # runRef.modelHash is the model-only hash (same as source.modelHash). The
+        # registration hash includes this benchmark's scripts and differs per benchmark.
+        reg_hash = stored.get("hash") or ""
+        if not re.fullmatch(r"[0-9a-f]{64}", reg_hash):
+            raise RuntimeError(f"{benchmark}: registration model hash is {reg_hash!r}")
         run_ref = {
             "bundle": f"results/{benchmark}",
             "flycnsSha": sha_cache[short],
-            "modelHash": stored["hash"],
+            "modelHash": model_hash,
             "seed": seed,
         }
+        registration_ref = {"file": reg_rel, "hash": reg_hash}
         question = (criteria.get("question") or criteria.get("hypothesis") or "").strip()
         for check, value in raw_checks.items():
             if value is None:
@@ -541,6 +554,7 @@ def extract(flycns: Path) -> dict:
                 "verdict": verdict,
                 "citation": citation_for(benchmark, check, references),
                 "runRef": run_ref,
+                "registration": registration_ref,
             })
 
     assert_headline(rows)

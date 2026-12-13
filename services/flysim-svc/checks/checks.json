@@ -27,8 +27,12 @@
       "runRef": {
         "bundle": "results/a2_contact_em",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "2abab01d8dcca77fba69c810f135b18cfcf28dd8fe03133a0d67bc9258dc9627",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_contact_em/registration_v5.json",
+        "hash": "2abab01d8dcca77fba69c810f135b18cfcf28dd8fe03133a0d67bc9258dc9627"
       }
     },
     {
@@ -48,8 +52,12 @@
       "runRef": {
         "bundle": "results/a2_contact_em_flip",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "2abab01d8dcca77fba69c810f135b18cfcf28dd8fe03133a0d67bc9258dc9627",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_contact_em_flip/registration_v5.json",
+        "hash": "2abab01d8dcca77fba69c810f135b18cfcf28dd8fe03133a0d67bc9258dc9627"
       }
     },
     {
@@ -69,8 +77,12 @@
       "runRef": {
         "bundle": "results/a2_registered",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "af4fa27860032d25657afb759a14635d712df0cf1fd3d59e63f91ac0e7206ed0",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_registered/registration_v5.json",
+        "hash": "af4fa27860032d25657afb759a14635d712df0cf1fd3d59e63f91ac0e7206ed0"
       }
     },
     {
@@ -90,8 +102,12 @@
       "runRef": {
         "bundle": "results/a2_registered",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "af4fa27860032d25657afb759a14635d712df0cf1fd3d59e63f91ac0e7206ed0",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_registered/registration_v5.json",
+        "hash": "af4fa27860032d25657afb759a14635d712df0cf1fd3d59e63f91ac0e7206ed0"
       }
     },
     {
@@ -111,8 +127,12 @@
       "runRef": {
         "bundle": "results/a2_robustness",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "c7c27a9c9ae4647eea8da55b3f0396e60d1c9115adeb3d2a4a17d0517595f8a0",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/a2_robustness/registration_v5.json",
+        "hash": "c7c27a9c9ae4647eea8da55b3f0396e60d1c9115adeb3d2a4a17d0517595f8a0"
       }
     },
     {
@@ -131,8 +151,12 @@
       "runRef": {
         "bundle": "results/auditory",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/auditory/registration_v5.json",
+        "hash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688"
       }
     },
     {
@@ -151,8 +175,12 @@
       "runRef": {
         "bundle": "results/auditory",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/auditory/registration_v5.json",
+        "hash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688"
       }
     },
     {
@@ -171,8 +199,12 @@
       "runRef": {
         "bundle": "results/auditory",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/auditory/registration_v5.json",
+        "hash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688"
       }
     },
     {
@@ -191,8 +223,12 @@
       "runRef": {
         "bundle": "results/auditory",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/auditory/registration_v5.json",
+        "hash": "bc3a1bd77f28d778fc5e1f19020da4ec635d6874d8f7380021594a106df2b688"
       }
     },
     {
@@ -212,8 +248,12 @@
       "runRef": {
         "bundle": "results/dnp13_control",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "300a727870e7dd62e606d94f64b4822d87d049172557d753ac29b3dd5d9851de",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/dnp13_control/registration_v5.json",
+        "hash": "300a727870e7dd62e606d94f64b4822d87d049172557d753ac29b3dd5d9851de"
       }
     },
     {
@@ -233,8 +273,12 @@
       "runRef": {
         "bundle": "results/dnp13_control",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "300a727870e7dd62e606d94f64b4822d87d049172557d753ac29b3dd5d9851de",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/dnp13_control/registration_v5.json",
+        "hash": "300a727870e7dd62e606d94f64b4822d87d049172557d753ac29b3dd5d9851de"
       }
     },
     {
@@ -253,8 +297,12 @@
       "runRef": {
         "bundle": "results/feeding",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "1f446fa8755b2e67e08d570f335d05b3e2b8530c57667b2b67a85191ee461676",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding/registration_v5.json",
+        "hash": "1f446fa8755b2e67e08d570f335d05b3e2b8530c57667b2b67a85191ee461676"
       }
     },
     {
@@ -273,8 +321,12 @@
       "runRef": {
         "bundle": "results/feeding",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "1f446fa8755b2e67e08d570f335d05b3e2b8530c57667b2b67a85191ee461676",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding/registration_v5.json",
+        "hash": "1f446fa8755b2e67e08d570f335d05b3e2b8530c57667b2b67a85191ee461676"
       }
     },
     {
@@ -294,8 +346,12 @@
       "runRef": {
         "bundle": "results/feeding_by_modality",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "e3213a08707e53721d3fed8ccc7b177d8c4a926adcf869e2eece28ea9a5df05d",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding_by_modality/registration_v5.json",
+        "hash": "e3213a08707e53721d3fed8ccc7b177d8c4a926adcf869e2eece28ea9a5df05d"
       }
     },
     {
@@ -315,8 +371,12 @@
       "runRef": {
         "bundle": "results/feeding_by_modality",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "e3213a08707e53721d3fed8ccc7b177d8c4a926adcf869e2eece28ea9a5df05d",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding_by_modality/registration_v5.json",
+        "hash": "e3213a08707e53721d3fed8ccc7b177d8c4a926adcf869e2eece28ea9a5df05d"
       }
     },
     {
@@ -336,8 +396,12 @@
       "runRef": {
         "bundle": "results/feeding_by_modality",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "e3213a08707e53721d3fed8ccc7b177d8c4a926adcf869e2eece28ea9a5df05d",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/feeding_by_modality/registration_v5.json",
+        "hash": "e3213a08707e53721d3fed8ccc7b177d8c4a926adcf869e2eece28ea9a5df05d"
       }
     },
     {
@@ -356,8 +420,12 @@
       "runRef": {
         "bundle": "results/flight_loop",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
       }
     },
     {
@@ -377,8 +445,12 @@
       "runRef": {
         "bundle": "results/flight_loop",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
       }
     },
     {
@@ -397,8 +469,12 @@
       "runRef": {
         "bundle": "results/flight_loop",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
       }
     },
     {
@@ -417,8 +493,12 @@
       "runRef": {
         "bundle": "results/flight_loop",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
       }
     },
     {
@@ -437,8 +517,12 @@
       "runRef": {
         "bundle": "results/flight_loop",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
       }
     },
     {
@@ -458,8 +542,12 @@
       "runRef": {
         "bundle": "results/flight_loop",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_loop/registration_v5.json",
+        "hash": "d4083cc57263078dcd6973daac935c07f02d4fb19656962974d4a95c86d9a8d5"
       }
     },
     {
@@ -479,8 +567,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "13478beb821948b788b800d053920670c963ea2478b0d77d027479a72810fb21",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16/registration_v5.json",
+        "hash": "13478beb821948b788b800d053920670c963ea2478b0d77d027479a72810fb21"
       }
     },
     {
@@ -500,8 +592,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "13478beb821948b788b800d053920670c963ea2478b0d77d027479a72810fb21",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16/registration_v5.json",
+        "hash": "13478beb821948b788b800d053920670c963ea2478b0d77d027479a72810fb21"
       }
     },
     {
@@ -521,8 +617,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16_graded",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
       }
     },
     {
@@ -542,8 +642,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16_graded",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
       }
     },
     {
@@ -563,8 +667,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16_graded",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
       }
     },
     {
@@ -584,8 +692,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16_graded",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
       }
     },
     {
@@ -605,8 +717,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16_graded",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_graded/registration_v5.json",
+        "hash": "39d9aee1ca3b6836faeebe607f20538907c68c65795bdfc83f386b4e168f9aa9"
       }
     },
     {
@@ -626,8 +742,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16_robustness",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "eb83b2b146d0ef74ed9fa6a5ac0358f50cc1d52680f912161ca57e93fb0911a4",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_robustness/registration_v5.json",
+        "hash": "eb83b2b146d0ef74ed9fa6a5ac0358f50cc1d52680f912161ca57e93fb0911a4"
       }
     },
     {
@@ -647,8 +767,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16_robustness",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "eb83b2b146d0ef74ed9fa6a5ac0358f50cc1d52680f912161ca57e93fb0911a4",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_robustness/registration_v5.json",
+        "hash": "eb83b2b146d0ef74ed9fa6a5ac0358f50cc1d52680f912161ca57e93fb0911a4"
       }
     },
     {
@@ -668,8 +792,12 @@
       "runRef": {
         "bundle": "results/flight_snpp16_robustness",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "eb83b2b146d0ef74ed9fa6a5ac0358f50cc1d52680f912161ca57e93fb0911a4",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/flight_snpp16_robustness/registration_v5.json",
+        "hash": "eb83b2b146d0ef74ed9fa6a5ac0358f50cc1d52680f912161ca57e93fb0911a4"
       }
     },
     {
@@ -688,8 +816,12 @@
       "runRef": {
         "bundle": "results/gf_escape",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
       }
     },
     {
@@ -708,8 +840,12 @@
       "runRef": {
         "bundle": "results/gf_escape",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
       }
     },
     {
@@ -728,8 +864,12 @@
       "runRef": {
         "bundle": "results/gf_escape",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
       }
     },
     {
@@ -748,8 +888,12 @@
       "runRef": {
         "bundle": "results/gf_escape",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
       }
     },
     {
@@ -768,8 +912,12 @@
       "runRef": {
         "bundle": "results/gf_escape",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
       }
     },
     {
@@ -788,8 +936,12 @@
       "runRef": {
         "bundle": "results/gf_escape",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
       }
     },
     {
@@ -808,8 +960,12 @@
       "runRef": {
         "bundle": "results/gf_escape",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
       }
     },
     {
@@ -828,8 +984,12 @@
       "runRef": {
         "bundle": "results/gf_escape",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gf_escape/registration_v5.json",
+        "hash": "3a46de677c72e429bd9a4686ccc7c2f9c9962957bacd84dc862fb1b783179db7"
       }
     },
     {
@@ -849,8 +1009,12 @@
       "runRef": {
         "bundle": "results/gustatory_signed_map",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "162b23ac653634763adecf3bb397bc18d5d74b14d6d455f414690c27ab05f9b8",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gustatory_signed_map/registration_v5.json",
+        "hash": "162b23ac653634763adecf3bb397bc18d5d74b14d6d455f414690c27ab05f9b8"
       }
     },
     {
@@ -870,8 +1034,12 @@
       "runRef": {
         "bundle": "results/gustatory_signed_map",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "162b23ac653634763adecf3bb397bc18d5d74b14d6d455f414690c27ab05f9b8",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gustatory_signed_map/registration_v5.json",
+        "hash": "162b23ac653634763adecf3bb397bc18d5d74b14d6d455f414690c27ab05f9b8"
       }
     },
     {
@@ -891,8 +1059,12 @@
       "runRef": {
         "bundle": "results/gustatory_signed_map",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "162b23ac653634763adecf3bb397bc18d5d74b14d6d455f414690c27ab05f9b8",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/gustatory_signed_map/registration_v5.json",
+        "hash": "162b23ac653634763adecf3bb397bc18d5d74b14d6d455f414690c27ab05f9b8"
       }
     },
     {
@@ -911,8 +1083,12 @@
       "runRef": {
         "bundle": "results/null_dc_auditory",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "b64f82b31b1b47b13f57932fb09230a2299a0a446ca89e095818cc0fc6e1df42",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/null_dc_auditory/registration_v5.json",
+        "hash": "b64f82b31b1b47b13f57932fb09230a2299a0a446ca89e095818cc0fc6e1df42"
       }
     },
     {
@@ -931,8 +1107,12 @@
       "runRef": {
         "bundle": "results/null_dc_escape",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "b64f82b31b1b47b13f57932fb09230a2299a0a446ca89e095818cc0fc6e1df42",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/null_dc_escape/registration_v5.json",
+        "hash": "b64f82b31b1b47b13f57932fb09230a2299a0a446ca89e095818cc0fc6e1df42"
       }
     },
     {
@@ -952,8 +1132,12 @@
       "runRef": {
         "bundle": "results/null_dc_song",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "b64f82b31b1b47b13f57932fb09230a2299a0a446ca89e095818cc0fc6e1df42",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/null_dc_song/registration_v5.json",
+        "hash": "b64f82b31b1b47b13f57932fb09230a2299a0a446ca89e095818cc0fc6e1df42"
       }
     },
     {
@@ -972,8 +1156,12 @@
       "runRef": {
         "bundle": "results/null_strict",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "e3c8a8a2c96db22e36a984ae39d6025a383e541a465f550d01025b45f19bf3ec",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/null_strict/registration_v5.json",
+        "hash": "e3c8a8a2c96db22e36a984ae39d6025a383e541a465f550d01025b45f19bf3ec"
       }
     },
     {
@@ -993,8 +1181,12 @@
       "runRef": {
         "bundle": "results/null_strict",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "e3c8a8a2c96db22e36a984ae39d6025a383e541a465f550d01025b45f19bf3ec",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/null_strict/registration_v5.json",
+        "hash": "e3c8a8a2c96db22e36a984ae39d6025a383e541a465f550d01025b45f19bf3ec"
       }
     },
     {
@@ -1014,8 +1206,12 @@
       "runRef": {
         "bundle": "results/pc1_song",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/pc1_song/registration_v5.json",
+        "hash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c"
       }
     },
     {
@@ -1035,8 +1231,12 @@
       "runRef": {
         "bundle": "results/pc1_song",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/pc1_song/registration_v5.json",
+        "hash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c"
       }
     },
     {
@@ -1056,8 +1256,12 @@
       "runRef": {
         "bundle": "results/pc1_song",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/pc1_song/registration_v5.json",
+        "hash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c"
       }
     },
     {
@@ -1077,8 +1281,12 @@
       "runRef": {
         "bundle": "results/pc1_song",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/pc1_song/registration_v5.json",
+        "hash": "9f7c63aaae1df548a2b485f99bbb28916f8f3aca5cba2ed23c008e8ed2a7da1c"
       }
     },
     {
@@ -1098,8 +1306,12 @@
       "runRef": {
         "bundle": "results/sugar_laterality",
         "flycnsSha": "65ce101e5219547be5d1714bd34fcbe68fe10242",
-        "modelHash": "29080f77161afbf930c49007a21dfde28f9ec9bba2c777abe4383294be3cfc5c",
+        "modelHash": "df7e16022378b08ad16b96c4c8a16e04314736841c1063b8319be8e358285ed9",
         "seed": 0
+      },
+      "registration": {
+        "file": "results/sugar_laterality/registration_v5.json",
+        "hash": "29080f77161afbf930c49007a21dfde28f9ec9bba2c777abe4383294be3cfc5c"
       }
     }
   ],
