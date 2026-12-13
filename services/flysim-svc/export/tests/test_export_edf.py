@@ -20,7 +20,7 @@ import pyedflib
 import pytest
 
 from export.export_edf import (DISPLAY_PEAK_AU, edf_labels, export_sim_dataset, physical_range, scale_for_display,
-                               sim_filename, stimulus_annotations, validate_sidecar)
+                               sim_filename, stimulus_annotations, stimulus_windows, validate_sidecar)
 from export.roi_proxy import roi_rate_alpha
 from export.tests.toy_graph import BODY_IDS, NEURONS, ROI_SYNAPSES, toy_spikes
 
@@ -210,3 +210,22 @@ def test_stimulus_after_end_is_rejected(tmp_path):
 def test_stimulus_annotations():
     a = stimulus_annotations(dict(types=["JO-A"], rateHz=150, onMs=200, offMs=700))
     assert a[0]["text"] == "stim on: JO-A 150 Hz" and a[0]["duration"] == 0.5 and a[1]["time"] == 0.7
+
+
+def test_stimulus_annotations_cover_every_trial():
+    stim = dict(types=["LC4"], rateHz=200, onMs=300, offMs=360,
+                trials=[dict(onMs=300, offMs=360), dict(onMs=960, offMs=1020), dict(onMs=1620, offMs=1680)])
+    a = stimulus_annotations(stim)
+    assert [x["time"] for x in a] == [0.3, 0.36, 0.96, 1.02, 1.62, 1.68]
+    assert a[0]["text"] == "stim on: LC4 200 Hz trial 1/3" and a[-1]["text"] == "stim off: LC4 trial 3/3"
+    assert all(abs(x["duration"] - 0.06) < 1e-12 for x in a[::2])
+
+
+@pytest.mark.parametrize("trials,msg", [
+    ([dict(onMs=310, offMs=360)], "differs"),
+    ([dict(onMs=300, offMs=360), dict(onMs=340, offMs=400)], "overlaps"),
+    ([dict(onMs=300, offMs=360), dict(onMs=500, offMs=500)], "onMs >= offMs"),
+])
+def test_stimulus_windows_enforce_contract_rules(trials, msg):
+    with pytest.raises(ValueError, match=msg):
+        stimulus_windows(dict(types=["LC4"], rateHz=200, onMs=300, offMs=360, trials=trials))
