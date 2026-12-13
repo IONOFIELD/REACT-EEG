@@ -1,0 +1,9 @@
+# Versions the WP2 tests were run with (Python 3.13, 9 Dec 2026). Pin exactly once the service has a lockfile.
+numpy>=2.5,<3
+scipy>=1.18,<2
+pandas>=3.0,<4
+pyedflib==0.1.42
+h5py>=3.16,<4
+temporaldata==0.1.6
+jsonschema>=4.26,<5
+pytest>=8
