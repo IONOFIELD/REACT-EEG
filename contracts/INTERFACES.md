@@ -54,10 +54,29 @@ writing the file). Until then, WP1/WP3 must pass the token in `NEUPRINT_TOKEN` a
 ```
 POST /v1/sim/jobs                    jobRequest   -> 202 jobAccepted
 GET  /v1/sim/jobs/{id}               -> jobStatus  (queued | running | done | error | cancelled)
+POST /v1/sim/jobs/{id}/cancel        -> jobStatus  (a finished job is returned unchanged)
 GET  /v1/sim/jobs/{id}/units         -> units
 GET  /v1/sim/jobs/{id}/spikes?t0=&t1= -> application/octet-stream (below)
-POST /v1/sim/jobs/{id}/export        -> exportResult
+POST /v1/sim/jobs/{id}/export        exportRequest -> exportResult
 ```
+
+Every route needs `Authorization: Bearer <token>`. WP1 binds 127.0.0.1 on an ephemeral port and prints one
+line `{"port": …, "token": …}` on stdout at start. `jobStatus.provenance` (FLYCNS SHA, model hash, data
+MANIFEST digest) appears once the job's worker has loaded FLYCNS; the same values are sent as
+`X-Flycns-Sha`, `X-Model-Hash` and `X-Data-Manifest-Digest` headers.
+
+**Multi-trial stimuli.** `stimulus.trials` lists every window that runs, in order and non-overlapping;
+`trials[0]` equals `onMs`/`offMs`, the last `offMs` is at most `durationMs`. `stimulus.schedule` names what
+made the schedule (e.g. `flycns.protocols.loom_protocol` and its parameters) and is provenance only.
+- In a request, `trials` means "run each of these windows at `rateHz`".
+- When WP1 runs a protocol's own schedule (loom with no stimulus block), it records the full schedule in
+  `sim.stimulus.trials` and `schedule`, so the sidecar describes every trial, not only the first.
+- `rateHz` is the nominal peak when the protocol scales rates per type (loom's lognormal gains).
+
+**Export.** `exportRequest.roiSynapses` gives each recorded cell's synapse counts per neuropil
+(`pre` = output, `post` = input). These are the weights of the virtual electrodes, and C2
+`signalParams.weighting: "synapses"` claims they are real counts, so the service must not invent them: with
+no `roiSynapses` and no synapse table in its data directory, it answers 422.
 
 Binary spike chunk (little-endian):
 
@@ -212,6 +231,7 @@ float32 `tRel` loses the 0.1 ms step past 2,048 s (same reason as C1's `X-T0`).
 | `latency` | first-response latency per group under the `baseline-threshold` rule (rate > baseline mean + k·SD for m bins) | baseline start < end; `null` = never crossed |
 | `cascade` | active subgraph: nodes (bodyId, hop, first spike) and edges (pre, post, synapses, sign) | every edge endpoint is a node; stimulated cells are hop 0; no edge jumps more than one hop; no hop > `maxHops` |
 | `population` | PCA of binned group rates, one trajectory per condition | `explainedVariance` and every point have `components` values; variance sums ≤ 1 |
+| `trials` | trial-aligned `psth` and `latency` for a stimulus with ≥ 2 trials: spikes cut into `[onset − preMs, onset + postMs)` around every onset and pooled; rate = spikes / (nUnits · nTrials · bin) | `onsetsMs` has `nTrials` ascending values; `psth.tStartMs = −preMs`; `nBins · binMs = preMs + postMs`; `latency.stimulusOnMs = 0`; whole-run `psth.tStartMs ≥ 0` |
 
 **Checks**: one entry per pre-registered FLYCNS check (model value, published value, unit, pass rule, verdict,
 citation, independent or tuned). `totals` must equal the counts of the entries, overall and for the
@@ -234,6 +254,18 @@ independent ones.
 - C1 `unit.somaIndex`: says rows are bodyId-sorted and null means the cell isn't in somata.bin.
 - C2 `simulation.dataManifestDigest`: defined as FLYCNS's CRLF-normalised hash of `data/MANIFEST.json`.
 - C2 example license string updated. The schema never constrained that text.
+
+### C1/C2/C5 additions, no version bump (13 Dec 2026, after WP1 PR #17)
+
+All new fields are optional, so every existing payload stays valid.
+
+| Change | Why |
+|---|---|
+| C1/C2 `stimulus.trials[]` and `stimulus.schedule` | `loom_protocol` runs many trials; the stimulus object could name only the first, so the sidecar, Model Lab and latency saw one burst out of 20. |
+| C5 `trials` section; `psth.tStartMs` may be negative there | Responses to a repeated stimulus are read trial-aligned and pooled. |
+| C1 `POST …/cancel` route | WP1 implemented it; it was not written down. |
+| C1 `exportRequest` | The export body had no schema. It also states that ROI weights must be real synapse counts. |
+| C1 `jobStatus.provenance` | WP1 had the values only in headers. |
 
 ### C5 added (13 Dec 2026)
 
