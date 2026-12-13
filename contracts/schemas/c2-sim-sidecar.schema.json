@@ -30,6 +30,13 @@
     "simulation": { "$ref": "#/$defs/simulation" }
   },
   "$defs": {
+    "trial": {
+      "description": "One stimulus window, absolute ms from t = 0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["onMs", "offMs"],
+      "properties": { "onMs": { "type": "number", "minimum": 0 }, "offMs": { "type": "number", "exclusiveMinimum": 0 } }
+    },
     "simulation": {
       "type": "object",
       "additionalProperties": false,
@@ -61,7 +68,19 @@
             "bodyIds": { "type": "array", "items": { "type": "integer" } },
             "rateHz": { "type": "number", "minimum": 0 },
             "onMs": { "type": "number", "minimum": 0 },
-            "offMs": { "type": "number", "minimum": 0 }
+            "offMs": { "type": "number", "minimum": 0 },
+            "trials": {
+              "description": "Every stimulus window that was run, in time order, non-overlapping. When present, trials[0] equals onMs/offMs, and the last offMs is at most durationMs. Absent = one window (onMs, offMs).",
+              "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/trial" }
+            },
+            "schedule": {
+              "description": "What generated the trials, e.g. {\"source\": \"flycns.protocols.loom_protocol\", \"params\": {\"n_trials\": 20, \"burst_ms\": 60, \"gap_ms\": 300}}. Provenance only; trials is the schedule REACT uses.",
+              "type": "object", "additionalProperties": false, "required": ["source"],
+              "properties": {
+                "source": { "type": "string", "minLength": 1 },
+                "params": { "type": "object", "additionalProperties": { "anyOf": [{ "type": "number" }, { "type": "string" }, { "type": "boolean" }] } }
+              }
+            }
           }
         },
         "silence": {

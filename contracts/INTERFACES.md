@@ -9,7 +9,9 @@ every example and reject a list of known-bad payloads (so a schema that accepts 
 run the C3 arithmetic JSON Schema cannot express: block sizes, alignment and overlap in `somata.bin`, and
 the transform check point.
 
-Current versions: C1 `sim-job/1`, C1-ml `embed/1`, C2 `sim-sidecar/1`, **C3 `assets/2`**, C4 `sim-clock/1`.
+Current versions: C1 `sim-job/1`, C1-ml `embed/1`, C2 `sim-sidecar/1`, C3 `assets/2`, C4 `sim-clock/1`, **C5 `sim-analysis/1`, `sim-checks/1`, `run-bundle/1`**.
+
+Model Lab spec (layout, panels, work split, acceptance tests): https://claude.ai/artifact/U9wtyvQn5TA9viAovJRrkE
 
 Related documents:
 - `contracts/WP2-HANDOFF.md`: the WP2 handoff (verification table, the 16 places the debrief was wrong).
@@ -52,10 +54,29 @@ writing the file). Until then, WP1/WP3 must pass the token in `NEUPRINT_TOKEN` a
 ```
 POST /v1/sim/jobs                    jobRequest   -> 202 jobAccepted
 GET  /v1/sim/jobs/{id}               -> jobStatus  (queued | running | done | error | cancelled)
+POST /v1/sim/jobs/{id}/cancel        -> jobStatus  (a finished job is returned unchanged)
 GET  /v1/sim/jobs/{id}/units         -> units
 GET  /v1/sim/jobs/{id}/spikes?t0=&t1= -> application/octet-stream (below)
-POST /v1/sim/jobs/{id}/export        -> exportResult
+POST /v1/sim/jobs/{id}/export        exportRequest -> exportResult
 ```
+
+Every route needs `Authorization: Bearer <token>`. WP1 binds 127.0.0.1 on an ephemeral port and prints one
+line `{"port": …, "token": …}` on stdout at start. `jobStatus.provenance` (FLYCNS SHA, model hash, data
+MANIFEST digest) appears once the job's worker has loaded FLYCNS; the same values are sent as
+`X-Flycns-Sha`, `X-Model-Hash` and `X-Data-Manifest-Digest` headers.
+
+**Multi-trial stimuli.** `stimulus.trials` lists every window that runs, in order and non-overlapping;
+`trials[0]` equals `onMs`/`offMs`, the last `offMs` is at most `durationMs`. `stimulus.schedule` names what
+made the schedule (e.g. `flycns.protocols.loom_protocol` and its parameters) and is provenance only.
+- In a request, `trials` means "run each of these windows at `rateHz`".
+- When WP1 runs a protocol's own schedule (loom with no stimulus block), it records the full schedule in
+  `sim.stimulus.trials` and `schedule`, so the sidecar describes every trial, not only the first.
+- `rateHz` is the nominal peak when the protocol scales rates per type (loom's lognormal gains).
+
+**Export.** `exportRequest.roiSynapses` gives each recorded cell's synapse counts per neuropil
+(`pre` = output, `post` = input). These are the weights of the virtual electrodes, and C2
+`signalParams.weighting: "synapses"` claims they are real counts, so the service must not invent them: with
+no `roiSynapses` and no synapse table in its data directory, it answers 422.
 
 Binary spike chunk (little-endian):
 
@@ -167,6 +188,55 @@ signals.
 (`src/sim-clock.js`). A view drops messages whose `source` is itself, and drops a message whose `seq`
 is not newer than the last one it saw from that source. EDF t = 0 is sim t = 0.
 
+## C5 analysis, checks, run bundle — `schemas/c5-sim-analysis.schema.json`
+
+Everything Model Lab shows is computed by the Python engine and saved in the run folder, so an exported run
+opens without the engine running. REACT renders; it does not recompute.
+
+**Run bundle** — one folder per run, every file named `<name>.<suffix>`, `<name>` = `FLYCNS-SIM-<6hex>-<YYYYMMDD>-<seq>`:
+
+| Role | File | Contract |
+|---|---|---|
+| `edf` | `<name>.edf` | C2 (virtual electrodes) |
+| `spikes-h5` | `<name>.spikes.h5` | temporaldata layout, the ground truth |
+| `spikes-bin` | `<name>.spikes.bin` | layout below |
+| `units` | `<name>.units.json` | C1 `units` (array of `unit`) |
+| `analysis` | `<name>.analysis.json` | C5 `analysis` (`sim-analysis/1`), optional |
+| `sidecar` | `<name>.sim.json` | C2 |
+| — | `<name>.bundle.json` | C5 `bundle` (`run-bundle/1`): every file above with bytes + sha256, and the provenance |
+
+`checks.json` (C5 `checks`, `sim-checks/1`) is per FLYCNS generation, not per run; it lives with the engine's
+outputs and each check may point at the run it came from (`runRef`).
+
+**`spikes.bin`** (little-endian; the C1 spike stream with a header, so the browser needs no HDF5 library):
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | 8 bytes | magic `FLYSPK1\0` |
+| 8 | uint32 | version = 1 |
+| 12 | uint32 | nUnits (= length of `units.json`) |
+| 16 | float64 | t0, seconds |
+| 24 | uint32 | count (number of spikes) |
+| 28 | uint32 | reserved = 0 |
+| 32 | count × 8 bytes | `[uint32 unitIndex][float32 tRel]`, sorted by time, `t = t0 + tRel` |
+
+A file longer than ~2,000 s must be split by the exporter into several files or a later version, because
+float32 `tRel` loses the 0.1 ms step past 2,048 s (same reason as C1's `X-T0`).
+
+**Analysis sections** (each optional; Model Lab shows a panel only when its section is present):
+
+| Section | Holds | Rules the tests enforce |
+|---|---|---|
+| `psth` | rate (Hz) per group per bin; grouping neuropil, cellType or superclass | every `rateHz` has `nBins` values; baseline start < end; keys unique |
+| `latency` | first-response latency per group under the `baseline-threshold` rule (rate > baseline mean + k·SD for m bins) | baseline start < end; `null` = never crossed |
+| `cascade` | active subgraph: nodes (bodyId, hop, first spike) and edges (pre, post, synapses, sign) | every edge endpoint is a node; stimulated cells are hop 0; no edge jumps more than one hop; no hop > `maxHops` |
+| `population` | PCA of binned group rates, one trajectory per condition | `explainedVariance` and every point have `components` values; variance sums ≤ 1 |
+| `trials` | trial-aligned `psth` and `latency` for a stimulus with ≥ 2 trials: spikes cut into `[onset − preMs, onset + postMs)` around every onset and pooled; rate = spikes / (nUnits · nTrials · bin) | `onsetsMs` has `nTrials` ascending values; `psth.tStartMs = −preMs`; `nBins · binMs = preMs + postMs`; `latency.stimulusOnMs = 0`; whole-run `psth.tStartMs ≥ 0` |
+
+**Checks**: one entry per pre-registered FLYCNS check (model value, published value, unit, pass rule, verdict,
+citation, independent or tuned). `totals` must equal the counts of the entries, overall and for the
+independent ones.
+
 ## Change log
 
 ### C3 `assets/1` → `assets/2` (9 Dec 2026, after WP3 PR #11)
@@ -184,3 +254,21 @@ is not newer than the last one it saw from that source. EDF t = 0 is sim t = 0.
 - C1 `unit.somaIndex`: says rows are bodyId-sorted and null means the cell isn't in somata.bin.
 - C2 `simulation.dataManifestDigest`: defined as FLYCNS's CRLF-normalised hash of `data/MANIFEST.json`.
 - C2 example license string updated. The schema never constrained that text.
+
+### C1/C2/C5 additions, no version bump (13 Dec 2026, after WP1 PR #17)
+
+All new fields are optional, so every existing payload stays valid.
+
+| Change | Why |
+|---|---|
+| C1/C2 `stimulus.trials[]` and `stimulus.schedule` | `loom_protocol` runs many trials; the stimulus object could name only the first, so the sidecar, Model Lab and latency saw one burst out of 20. |
+| C5 `trials` section; `psth.tStartMs` may be negative there | Responses to a repeated stimulus are read trial-aligned and pooled. |
+| C1 `POST …/cancel` route | WP1 implemented it; it was not written down. |
+| C1 `exportRequest` | The export body had no schema. It also states that ROI weights must be real synapse counts. |
+| C1 `jobStatus.provenance` | WP1 had the values only in headers. |
+| C5 `runRef.modelHash` defined as the model-only hash (`registry.model_state()`, no scripts); `runRef.bundle` may be a FLYCNS results folder; optional `check.registration {file, hash}` for the per-benchmark registration hash; checks must share `source.modelHash` | WP9 (#15) had the registration hash in `runRef.modelHash`, so a check never matched the run bundle of the same frozen model. |
+
+### C5 added (13 Dec 2026)
+
+New schema file `c5-sim-analysis.schema.json` with `sim-analysis/1`, `sim-checks/1` and `run-bundle/1`; the
+`spikes.bin` file layout. No existing contract changed.

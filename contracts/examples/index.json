@@ -15,6 +15,16 @@
     "def": "units"
   },
   {
+    "example": "c1-job-request-loom.json",
+    "schema": "c1-sim.schema.json",
+    "def": "jobRequest"
+  },
+  {
+    "example": "c1-export-request.json",
+    "schema": "c1-sim.schema.json",
+    "def": "exportRequest"
+  },
+  {
     "example": "c1-export-result.json",
     "schema": "c1-sim.schema.json",
     "def": "exportResult"
@@ -48,5 +58,25 @@
     "example": "c2-sim-sidecar.json",
     "schema": "c2-sim-sidecar.schema.json",
     "def": null
+  },
+  {
+    "example": "c5-analysis.json",
+    "schema": "c5-sim-analysis.schema.json",
+    "def": "analysis"
+  },
+  {
+    "example": "c5-analysis-trials.json",
+    "schema": "c5-sim-analysis.schema.json",
+    "def": "analysis"
+  },
+  {
+    "example": "c5-checks.json",
+    "schema": "c5-sim-analysis.schema.json",
+    "def": "checks"
+  },
+  {
+    "example": "c5-bundle.json",
+    "schema": "c5-sim-analysis.schema.json",
+    "def": "bundle"
   }
 ]

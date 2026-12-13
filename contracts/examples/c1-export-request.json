@@ -1,0 +1,8 @@
+{
+  "outDir": "C:/Users/x/Documents/REACT-EEG/data/SIM",
+  "reactVersions": { "schemaVersion": "v16.0", "pipelineVersion": "react-pipeline-1.0.0", "appVersion": "v21.3.3" },
+  "roiSynapses": [
+    { "bodyId": 10001, "roi": "AMMC(R)", "pre": 412, "post": 96 },
+    { "bodyId": 5813105172, "roi": "GNG", "pre": 1290, "post": 3311 }
+  ]
+}
