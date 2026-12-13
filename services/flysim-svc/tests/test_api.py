@@ -182,6 +182,7 @@ def test_export_without_bundle_is_unavailable(client):
     response = client.post(f"/v1/sim/jobs/{job_id}/export", headers=AUTH, json={
         "outDir": "unused",
         "reactVersions": {"schemaVersion": "v16.0", "pipelineVersion": "react-pipeline-1.0.0", "appVersion": "v21.3.3"},
+        "roiSynapses": [{"bodyId": 9000000001, "roi": "GNG", "pre": 30, "post": 0}],
     })
     assert response.status_code == 503
     assert "export_run_bundle" in response.json()["detail"]
@@ -241,6 +242,73 @@ def test_export_returns_export_result_unchanged(client, tmp_path, monkeypatch):
     assert captured["n_spikes"] == 2
     assert captured["react_versions"]["appVersion"] == "v21.3.3"
     assert error_text("exportResult", response.json()) is None
+
+
+def test_export_refuses_invented_synapse_counts(client):
+    created = client.post("/v1/sim/jobs", json=_job(durationMs=1000, stimulus={
+        "types": ["LC4"], "rateHz": 100, "onMs": 200, "offMs": 800}), headers=AUTH)
+    job_id = created.json()["jobId"]
+    assert _wait(client, job_id).json()["state"] == "done"
+    response = client.post(f"/v1/sim/jobs/{job_id}/export", headers=AUTH, json={
+        "outDir": "unused",
+        "reactVersions": {"schemaVersion": "v16.0", "pipelineVersion": "react-pipeline-1.0.0", "appVersion": "v21.3.3"},
+    })
+    assert response.status_code == 422
+    assert "roi_synapses.parquet" in response.json()["detail"]
+    assert "will not invent" in response.json()["detail"]
+
+
+def test_roi_table_reads_parquet_and_rejects_a_label(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    from flysim_svc.engine import RequestError
+    from flysim_svc.export_call import _roi_table
+
+    job = SimpleNamespace(units=[{"bodyId": 1, "primaryRoi": "GNG", "unitIndex": 0}])
+    with pytest.raises(RequestError) as missing:
+        _roi_table(job, None, data_dir=str(tmp_path))
+    assert missing.value.status == 422
+
+    (tmp_path / "roi_synapses.parquet").write_bytes(b"placeholder")
+
+    def fake_read(path):
+        assert Path(path).name == "roi_synapses.parquet"
+        return pd.DataFrame([{"bodyId": 1, "roi": "GNG", "pre": 40, "post": 2, "extra": 9}])
+
+    monkeypatch.setattr("flysim_svc.export_call.pd.read_parquet", fake_read)
+    frame = _roi_table(job, None, data_dir=str(tmp_path))
+    assert list(frame.columns) == ["bodyId", "roi", "pre", "post"]
+    assert int(frame.iloc[0]["pre"]) == 40
+    assert int(frame.iloc[0]["post"]) == 2
+
+
+def test_dead_worker_fails_its_job_and_the_next_submit_restarts(client):
+    blocked = _job(stimulus={"types": ["__block__"], "rateHz": 1, "onMs": 0, "offMs": 10}, durationMs=1000)
+    created = client.post("/v1/sim/jobs", json=blocked, headers=AUTH)
+    assert created.status_code == 202, created.text
+    job_id = created.json()["jobId"]
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        if client.get(f"/v1/sim/jobs/{job_id}", headers=AUTH).json()["state"] == "running":
+            break
+        time.sleep(0.05)
+    else:
+        raise AssertionError("blocked job never started")
+    manager = client.app.state.jobs
+    proc = manager.procs[0.1]
+    proc.kill()
+    proc.join(timeout=5)
+    finished = _wait(client, job_id)
+    body = finished.json()
+    assert body["state"] == "error"
+    assert body["error"] == f"worker exited (code {proc.exitcode})"
+    again = client.post("/v1/sim/jobs", json=_job(), headers=AUTH)
+    assert again.status_code == 202, again.text
+    assert _wait(client, again.json()["jobId"]).json()["state"] == "done"
+    assert manager.procs[0.1].is_alive()
+    assert manager.procs[0.1].pid != proc.pid
 
 
 def test_stdout_banner():

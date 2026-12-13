@@ -171,7 +171,7 @@ def create_app(settings: Settings) -> FastAPI:
         except Exception:
             return _error(422, "body must be JSON")
         try:
-            result = export_job(job, body)
+            result = export_job(job, body, data_dir=manager().data_dir)
             require("exportResult", result)
         except RequestError as exc:
             return _error(exc.status, exc.detail)

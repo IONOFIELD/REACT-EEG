@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Jayson Leach
-"""In-memory job table and one worker process per dt (0.1 ms and 0.05 ms)."""
+"""In-memory job table and one worker process per dt (0.1 ms and 0.05 ms).
+
+Finished jobs keep their spike arrays in this process until the service exits. A long-lived
+server that runs many whole-CNS jobs will need an eviction rule; there isn't one yet.
+"""
 from __future__ import annotations
 
 import multiprocessing as mp
@@ -117,6 +121,7 @@ class JobManager:
 
     def _listen(self) -> None:
         while not self._closed:
+            self._fail_jobs_of_dead_workers()
             try:
                 message = self.event_q.get(timeout=0.5)
             except queue.Empty:
@@ -124,6 +129,22 @@ class JobManager:
             if message is None:
                 return
             self._apply(message)
+
+    def _fail_jobs_of_dead_workers(self) -> None:
+        """A worker that dies mid-job (oom, kill) never sends an error. Mark those jobs failed.
+
+        ``_ensure_worker`` starts a replacement on the next submit. A ``done`` that was already
+        queued still wins: the process can exit after the result is on the event queue.
+        """
+        with self.lock:
+            for dt, proc in self.procs.items():
+                if proc.is_alive():
+                    continue
+                text = f"worker exited (code {proc.exitcode})"
+                for job in self.jobs.values():
+                    if abs(float(job.request["dtMs"]) - float(dt)) < 1e-9 and job.state in ("queued", "running"):
+                        job.state = "error"
+                        job.error = text
 
     def _apply(self, message: dict) -> None:
         kind = message["kind"]
@@ -144,7 +165,13 @@ class JobManager:
                         job.error = text
                 return
             job = self.jobs.get(message.get("id"))
-            if job is None or job.state in ("done", "cancelled", "error"):
+            if job is None:
+                return
+            # A result already on the queue is the job's outcome, even if the worker then exited
+            # and the watchdog marked the job failed before this message was read.
+            if kind == "done" and job.state == "error" and (job.error or "").startswith("worker exited"):
+                pass
+            elif job.state in ("done", "cancelled", "error"):
                 return
             if kind == "running":
                 job.state = "running"
